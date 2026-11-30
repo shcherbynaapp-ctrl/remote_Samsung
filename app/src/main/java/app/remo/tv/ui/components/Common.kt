@@ -114,7 +114,7 @@ fun DeviceHeader(
 ) {
     val c = Remo.colors
     val actions = LocalActions.current
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         val shape = RoundedCornerShape(18.dp)
         Row(
             Modifier
