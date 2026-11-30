@@ -19,12 +19,20 @@ data class TvApp(val id: String, val name: String, val type: Int)
 interface TvClient {
     val supportsApps: Boolean get() = false
     val supportsHold: Boolean get() = false
+    /** Text shows up on the TV while typing (Tizen). Otherwise it is sent once. */
+    val supportsLiveText: Boolean get() = false
+    /** Mouse pointer on the TV (Tizen browser and apps that show a cursor). */
+    val supportsCursor: Boolean get() = false
 
     fun connect(listener: (TvEvent) -> Unit)
     fun sendKey(key: String)
     fun press(key: String) = sendKey(key)
     fun release(key: String) {}
     fun sendText(text: String)
+    /** Replaces the text in the TV's focused field without closing its keyboard. */
+    fun updateText(text: String) {}
+    fun moveCursor(dx: Int, dy: Int) {}
+    fun leftClick() {}
     fun requestApps() {}
     fun launchApp(app: TvApp) {}
     fun close()

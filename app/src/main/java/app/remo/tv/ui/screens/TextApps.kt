@@ -72,7 +72,7 @@ fun KeyboardScreen(vm: RemoViewModel, link: Link, settings: Settings, onBack: ()
     val actions = LocalActions.current
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    val legacy = link.device?.protocol != Protocol.TIZEN
+    val live = vm.liveText
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(top = 4.dp, bottom = 14.dp)) {
         TopBar("Ввод на ТВ", onBack)
         val shape = RoundedCornerShape(14.dp)
@@ -82,14 +82,18 @@ fun KeyboardScreen(vm: RemoViewModel, link: Link, settings: Settings, onBack: ()
         ) {
             Icon(RemoIcons.Tv, null, Modifier.size(18.dp), tint = c.muted)
             Text(
-                vm.imeContext ?: if (legacy) "Текст уйдёт в поле ввода на ТВ, старые модели набирают его по буквам" else "Текст уйдёт в активное поле ввода на ТВ",
+                when {
+                    live && vm.imeContext != null -> "ТВ ждёт текст: набор сразу появляется на экране ТВ"
+                    live -> "Выберите поле ввода на ТВ, и набор будет сразу появляться там"
+                    else -> "Этот ТВ получит текст целиком после нажатия «Отправить»"
+                },
                 style = Remo.type.body.copy(fontSize = 13.5.sp), color = c.muted,
             )
         }
         val fshape = RoundedCornerShape(20.dp)
         BasicTextField(
             value = vm.text,
-            onValueChange = { vm.text = it },
+            onValueChange = { vm.changeText(it) },
             singleLine = true,
             textStyle = Remo.type.title.copy(fontSize = 22.sp, fontWeight = FontWeight.Medium, color = c.ink),
             cursorBrush = SolidColor(c.accent),
@@ -107,13 +111,21 @@ fun KeyboardScreen(vm: RemoViewModel, link: Link, settings: Settings, onBack: ()
                 }
             },
         )
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp, start = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(RemoIcons.Info, null, Modifier.size(16.dp), tint = if (live) c.ok else c.warn)
+            Text(
+                if (live) "Синхронно с ТВ. «Отправить» подтверждает ввод и закрывает клавиатуру на ТВ."
+                else "Пока вы печатаете, на ТВ ничего не меняется. Текст применится после нажатия «Отправить».",
+                style = Remo.type.small, color = c.muted,
+            )
+        }
         if (settings.recentTexts.isNotEmpty()) {
             FlowRow(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 settings.recentTexts.forEach { t ->
                     Text(
                         t, style = Remo.type.body.copy(fontSize = 14.sp), color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.clip(CircleShape).background(c.key).keyEdge(CircleShape)
-                            .combinedClickableCompat { actions.haptic(Haptic.TAP); vm.text = t }
+                            .combinedClickableCompat { actions.haptic(Haptic.TAP); vm.changeText(t) }
                             .heightIn(min = 38.dp).padding(horizontal = 14.dp, vertical = 9.dp),
                     )
                 }
@@ -122,9 +134,9 @@ fun KeyboardScreen(vm: RemoViewModel, link: Link, settings: Settings, onBack: ()
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ActionKey("Вставить", RemoIcons.Clipboard, Modifier.weight(1f), caption = "Вставить") {
                 val t = clipboard.getText()?.text
-                if (t.isNullOrEmpty()) vm.showToast("Буфер обмена пуст") else { vm.text += t; vm.showToast("Вставлено из буфера") }
+                if (t.isNullOrEmpty()) vm.showToast("Буфер обмена пуст") else { vm.changeText(vm.text + t); vm.showToast("Вставлено из буфера") }
             }
-            ActionKey("Очистить", RemoIcons.Close, Modifier.weight(1f), caption = "Очистить") { vm.text = "" }
+            ActionKey("Очистить", RemoIcons.Close, Modifier.weight(1f), caption = "Очистить") { vm.changeText("") }
             ActionKey("Отправить", RemoIcons.Send, Modifier.weight(1f), caption = "Отправить", tint = c.accent) {
                 if (vm.sendText()) actions.haptic(Haptic.OK)
             }

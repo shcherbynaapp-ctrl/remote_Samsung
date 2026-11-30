@@ -199,6 +199,25 @@ class ConnectionManager(
         return true
     }
 
+    private val wifiLink get() = _link.value.state == LinkState.CONNECTED && !_link.value.isIr
+
+    val supportsLiveText get() = wifiLink && client?.supportsLiveText == true
+    val supportsCursor get() = wifiLink && client?.supportsCursor == true
+
+    fun updateText(text: String) { if (supportsLiveText) client?.updateText(text) }
+
+    fun moveCursor(dx: Int, dy: Int): Boolean {
+        if (!supportsCursor) return false
+        client?.moveCursor(dx, dy)
+        return true
+    }
+
+    fun leftClick(): Boolean {
+        if (!supportsCursor) return false
+        client?.leftClick()
+        return true
+    }
+
     fun requestApps() = client?.requestApps()
 
     fun launchApp(app: TvApp): Boolean {

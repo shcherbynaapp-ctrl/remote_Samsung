@@ -18,3 +18,6 @@ object NoopActions : RemoteActions {
 }
 
 val LocalActions = staticCompositionLocalOf<RemoteActions> { NoopActions }
+
+/** Phone's Wi‑Fi state, so screens can say "no Wi‑Fi" instead of "TV is off". */
+val LocalWifiOn = staticCompositionLocalOf { true }

@@ -51,6 +51,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.remo.tv.RemoViewModel
+import app.remo.tv.TouchMode
+import app.remo.tv.ui.components.Segmented
 import app.remo.tv.data.Protocol
 import app.remo.tv.data.Settings
 import app.remo.tv.net.Keys
@@ -63,6 +65,7 @@ import app.remo.tv.ui.components.DPad
 import app.remo.tv.ui.components.DeviceHeader
 import app.remo.tv.ui.components.DotKind
 import app.remo.tv.ui.components.LocalActions
+import app.remo.tv.ui.components.LocalWifiOn
 import app.remo.tv.ui.components.PrimaryButton
 import app.remo.tv.ui.components.Rockers
 import app.remo.tv.ui.components.ScreenSub
@@ -75,12 +78,14 @@ import app.remo.tv.util.Haptic
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 
 /** Header text for the current link. */
-fun headerStatus(link: Link, irCodeSet: String): Triple<String, DotKind, String> {
+fun headerStatus(link: Link, irCodeSet: String, wifiOn: Boolean = true): Triple<String, DotKind, String> {
     val d = link.device
     if (d == null) return Triple("Выберите ТВ", DotKind.MUTED, "Не подключено")
     if (d.protocol == Protocol.IR) return Triple(d.name, DotKind.MUTED, "ИК · $irCodeSet")
+    if (!wifiOn) return Triple(d.name, DotKind.WARN, "Нет Wi‑Fi на телефоне")
     val badge = " · " + d.protocol.badge
     return when (link.state) {
         LinkState.CONNECTED -> Triple(d.name, DotKind.OK, "Подключено$badge")
@@ -95,7 +100,7 @@ fun headerStatus(link: Link, irCodeSet: String): Triple<String, DotKind, String>
 
 @Composable
 fun Header(link: Link, settings: Settings, onDevice: () -> Unit, onSettings: () -> Unit) {
-    val (name, dot, status) = headerStatus(link, settings.irCodeSet.title.substringBefore(" ·"))
+    val (name, dot, status) = headerStatus(link, settings.irCodeSet.title.substringBefore(" ·"), LocalWifiOn.current)
     DeviceHeader(name, status, dot, link.isIr, onDevice, onSettings)
 }
 
@@ -106,14 +111,17 @@ private fun Row4(content: @Composable androidx.compose.foundation.layout.RowScop
 
 /** Main remote: everything frequent under the thumb, no scrolling. */
 @Composable
-fun RemoteScreen(vm: RemoViewModel, link: Link, settings: Settings, onDevice: () -> Unit, onSettings: () -> Unit, onKeyboard: () -> Unit) {
+fun RemoteScreen(
+    vm: RemoViewModel, link: Link, settings: Settings, onDevice: () -> Unit, onSettings: () -> Unit,
+    onUseIr: () -> Unit, onKeyboard: () -> Unit,
+) {
     Box(Modifier.fillMaxSize()) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(top = 4.dp, bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Header(link, settings, onDevice, onSettings)
-            if (link.state == LinkState.RECONNECTING || link.state == LinkState.CONNECTING) {
+            if (LocalWifiOn.current && (link.state == LinkState.RECONNECTING || link.state == LinkState.CONNECTING)) {
                 Banner(
                     if (link.state == LinkState.CONNECTING) "Подключаемся к телевизору…" else "Связь потеряна, пробуем снова",
                     "Сейчас",
@@ -136,7 +144,34 @@ fun RemoteScreen(vm: RemoViewModel, link: Link, settings: Settings, onDevice: ()
             }
             Rockers(settings.leftHanded)
         }
-        if (link.state == LinkState.TV_OFF) TvOffOverlay(link, settings, onDevice)
+        if (!LocalWifiOn.current) NoWifiOverlay(onUseIr)
+        else if (link.state == LinkState.TV_OFF) TvOffOverlay(link, settings, onDevice)
+    }
+}
+
+/** The phone itself is offline: say so plainly and offer the way out. */
+@Composable
+private fun NoWifiOverlay(onUseIr: () -> Unit) {
+    val c = Remo.colors
+    val context = androidx.compose.ui.platform.LocalContext.current
+    Column(
+        Modifier.fillMaxSize().padding(top = 64.dp).background(c.bg.copy(alpha = 0.94f)).padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(Modifier.size(96.dp).clip(CircleShape).background(lerp(c.surface, c.warn, 0.16f)), contentAlignment = Alignment.Center) {
+            Icon(RemoIcons.WifiOff, null, Modifier.size(40.dp), tint = c.warn)
+        }
+        Spacer(Modifier.height(16.dp))
+        ScreenTitle("Wi‑Fi на телефоне выключен", align = TextAlign.Center)
+        ScreenSub("Телефон и телевизор должны быть в одной сети Wi‑Fi. Как только Wi‑Fi включится, пульт подключится сам.", align = TextAlign.Center)
+        PrimaryButton("Включить Wi‑Fi", Modifier.widthIn(max = 260.dp), icon = RemoIcons.Wifi) {
+            val i = if (android.os.Build.VERSION.SDK_INT >= 29) android.content.Intent(android.provider.Settings.Panel.ACTION_WIFI)
+            else android.content.Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)
+            runCatching { context.startActivity(i) }
+        }
+        Spacer(Modifier.height(10.dp))
+        TextLink("Использовать ИК-пульт", onClick = onUseIr)
     }
 }
 
@@ -172,9 +207,12 @@ private fun TvOffOverlay(link: Link, settings: Settings, onDevice: () -> Unit) {
 
 private data class Trail(val pos: Offset, val born: Long)
 
-/** Touchpad: swipe = arrow, tap = OK, long press = Tools. */
+/**
+ * Touchpad. Arrows mode: dragging sends an arrow for every 56 dp, tap = OK, long press = Tools.
+ * Cursor mode (Tizen): the finger moves the TV's pointer, tap = click.
+ */
 @Composable
-fun TouchScreen(link: Link, settings: Settings, onDevice: () -> Unit, onSettings: () -> Unit) {
+fun TouchScreen(vm: RemoViewModel, link: Link, settings: Settings, onDevice: () -> Unit, onSettings: () -> Unit) {
     val c = Remo.colors
     val actions = LocalActions.current
     val trail = remember { mutableStateListOf<Trail>() }
@@ -182,6 +220,8 @@ fun TouchScreen(link: Link, settings: Settings, onDevice: () -> Unit, onSettings
     var flashIcon by remember { mutableStateOf<ImageVector?>(null) }
     val flash = remember { Animatable(1f) }
     val scope = rememberCoroutineScope()
+    val cursorAvailable = vm.cursorAvailable
+    val cursor = cursorAvailable && vm.touchMode == TouchMode.CURSOR
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -196,60 +236,104 @@ fun TouchScreen(link: Link, settings: Settings, onDevice: () -> Unit, onSettings
         scope.launch { flash.snapTo(0f); flash.animateTo(1f, tween(500)) }
     }
 
+    fun arrowIcon(k: String) = when (k) {
+        Keys.RIGHT -> RemoIcons.Right; Keys.LEFT -> RemoIcons.Left; Keys.DOWN -> RemoIcons.Down; else -> RemoIcons.Up
+    }
+
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp).padding(top = 4.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Header(link, settings, onDevice, onSettings)
+        if (cursorAvailable) {
+            Segmented(listOf(TouchMode.ARROWS to "Стрелки", TouchMode.CURSOR to "Курсор"), vm.touchMode, inset = false) { vm.touchMode = it }
+        }
         val shape = RoundedCornerShape(28.dp)
         Box(
-            Modifier.weight(1f).fillMaxWidth().heightIn(min = 300.dp).clip(shape).background(c.surface).keyEdge(shape)
-                .semantics { contentDescription = "Тачпад. Свайп — стрелки, касание — OK, удержание — меню «Ещё»" }
-                .pointerInput(Unit) {
+            Modifier.weight(1f).fillMaxWidth().heightIn(min = 260.dp).clip(shape).background(c.surface).keyEdge(shape)
+                .semantics {
+                    contentDescription = if (cursor) "Тачпад, режим курсора. Ведите пальцем, касание — щелчок"
+                    else "Тачпад. Свайп — стрелки, касание — OK, удержание — меню «Ещё»"
+                }
+                .pointerInput(cursor) {
+                    val step = 56.dp.toPx()
+                    val tapSlop = 12.dp.toPx()
                     awaitEachGesture {
                         val down = awaitFirstDown()
+                        down.consume()
                         val start = down.position
                         val t0 = System.currentTimeMillis()
                         trail.add(Trail(start, t0))
                         var last = start
+                        var anchor = start
+                        var arrows = 0
                         var lastDot = 0L
                         var longFired = false
+                        var maxMove = 0f
+                        var pendX = 0f
+                        var pendY = 0f
+                        var lastMove = 0L
                         while (true) {
                             val ev = awaitPointerEvent()
                             val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
                             val nowMs = System.currentTimeMillis()
+                            val delta = ch.positionChange()
                             last = ch.position
-                            if (ch.positionChange() != Offset.Zero) ch.consume()
+                            if (delta != Offset.Zero) ch.consume()
                             if (nowMs - lastDot > 24) { trail.add(Trail(last, nowMs)); lastDot = nowMs }
-                            val moved = hypot(last.x - start.x, last.y - start.y)
-                            if (!longFired && moved < 10.dp.toPx() && nowMs - t0 > 600) {
+                            maxMove = maxOf(maxMove, hypot(last.x - start.x, last.y - start.y))
+                            if (!longFired && arrows == 0 && maxMove < 10.dp.toPx() && nowMs - t0 > 600) {
                                 longFired = true
                                 actions.key(Keys.TOOLS)
                                 showFlash(RemoIcons.Dots)
                             }
+                            if (cursor) {
+                                pendX += delta.x; pendY += delta.y
+                                if (nowMs - lastMove >= 25 && (abs(pendX) >= 1f || abs(pendY) >= 1f)) {
+                                    vm.moveCursor((pendX * 1.5f).roundToInt(), (pendY * 1.5f).roundToInt())
+                                    pendX = 0f; pendY = 0f; lastMove = nowMs
+                                }
+                            } else if (!longFired) {
+                                val ax = last.x - anchor.x
+                                val ay = last.y - anchor.y
+                                if (maxOf(abs(ax), abs(ay)) >= step) {
+                                    val k = if (abs(ax) > abs(ay)) (if (ax > 0) Keys.RIGHT else Keys.LEFT) else (if (ay > 0) Keys.DOWN else Keys.UP)
+                                    actions.key(k, Haptic.SWIPE)
+                                    showFlash(arrowIcon(k))
+                                    arrows++
+                                    anchor = last
+                                }
+                            }
                             if (!ch.pressed) break
                         }
                         if (longFired) return@awaitEachGesture
+                        if (cursor) {
+                            if (pendX != 0f || pendY != 0f) vm.moveCursor((pendX * 1.5f).roundToInt(), (pendY * 1.5f).roundToInt())
+                            if (maxMove < tapSlop) {
+                                if (vm.leftClick()) actions.haptic(Haptic.OK) else actions.haptic(Haptic.ERROR)
+                                showFlash(RemoIcons.Check)
+                            }
+                            return@awaitEachGesture
+                        }
+                        if (arrows > 0) return@awaitEachGesture
                         val dx = last.x - start.x
                         val dy = last.y - start.y
-                        val dist = hypot(dx, dy)
-                        if (dist < 12.dp.toPx()) {
+                        if (maxMove < tapSlop) {
                             actions.key(Keys.ENTER, Haptic.OK)
                             showFlash(RemoIcons.Check)
-                        } else {
+                        } else if (hypot(dx, dy) >= 20.dp.toPx()) {
+                            // short flick, shorter than one step
                             val k = if (abs(dx) > abs(dy)) (if (dx > 0) Keys.RIGHT else Keys.LEFT) else (if (dy > 0) Keys.DOWN else Keys.UP)
                             actions.key(k, Haptic.SWIPE)
-                            showFlash(
-                                when (k) { Keys.RIGHT -> RemoIcons.Right; Keys.LEFT -> RemoIcons.Left; Keys.DOWN -> RemoIcons.Down; else -> RemoIcons.Up },
-                            )
+                            showFlash(arrowIcon(k))
                         }
                     }
                 },
         ) {
             Canvas(Modifier.fillMaxSize()) {
-                val step = 22.dp.toPx()
-                var y = step / 2
+                val stepDots = 22.dp.toPx()
+                var y = stepDots / 2
                 while (y < size.height) {
-                    var x = step / 2
-                    while (x < size.width) { drawCircle(c.line, 1.3.dp.toPx(), Offset(x, y)); x += step }
-                    y += step
+                    var x = stepDots / 2
+                    while (x < size.width) { drawCircle(c.line, 1.3.dp.toPx(), Offset(x, y)); x += stepDots }
+                    y += stepDots
                 }
                 trail.forEach { t ->
                     val age = ((now - t.born) / 500f).coerceIn(0f, 1f)
@@ -270,9 +354,16 @@ fun TouchScreen(link: Link, settings: Settings, onDevice: () -> Unit, onSettings
                 ) { Icon(icon, null, Modifier.size(40.dp), tint = c.accent) }
             }
             Text(
-                "Свайп — стрелки · тап — OK\nудержание — меню «Ещё»",
+                if (cursor) "Ведите пальцем — курсор на ТВ\nкасание — щелчок"
+                else "Ведите пальцем — стрелки · тап — OK\nудержание — меню «Ещё»",
                 style = Remo.type.body.copy(fontSize = 14.sp), color = c.muted, textAlign = TextAlign.Center,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp),
+            )
+        }
+        if (cursor) {
+            Text(
+                "Курсор виден в браузере и приложениях, которые его поддерживают. В меню ТВ используйте «Стрелки».",
+                style = Remo.type.small, color = c.muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
             )
         }
         Row4 {

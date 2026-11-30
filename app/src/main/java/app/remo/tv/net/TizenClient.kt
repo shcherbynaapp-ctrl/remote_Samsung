@@ -21,6 +21,8 @@ class TizenClient(
 ) : TvClient {
     override val supportsApps = true
     override val supportsHold = true
+    override val supportsLiveText = true
+    override val supportsCursor = true
 
     private var ws: WebSocket? = null
     private var listener: (TvEvent) -> Unit = {}
@@ -103,15 +105,30 @@ class TizenClient(
     override fun press(key: String) = remote("Press", key)
     override fun release(key: String) = remote("Release", key)
 
-    override fun sendText(text: String) {
+    override fun updateText(text: String) {
         val b64 = Base64.encodeToString(text.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
         val params = JSONObject()
             .put("Cmd", b64)
             .put("DataOfCmd", "base64")
             .put("TypeOfRemote", "SendInputString")
         ws?.send(JSONObject().put("method", "ms.remote.control").put("params", params).toString())
+    }
+
+    override fun sendText(text: String) {
+        updateText(text)
         val end = JSONObject().put("TypeOfRemote", "SendInputEnd")
         ws?.send(JSONObject().put("method", "ms.remote.control").put("params", end).toString())
+    }
+
+    override fun moveCursor(dx: Int, dy: Int) {
+        val pos = JSONObject().put("x", dx).put("y", dy).put("Time", System.currentTimeMillis().toString())
+        val params = JSONObject().put("Cmd", "Move").put("Position", pos).put("TypeOfRemote", "ProcessMouseDevice")
+        ws?.send(JSONObject().put("method", "ms.remote.control").put("params", params).toString())
+    }
+
+    override fun leftClick() {
+        val params = JSONObject().put("Cmd", "LeftClick").put("TypeOfRemote", "ProcessMouseDevice")
+        ws?.send(JSONObject().put("method", "ms.remote.control").put("params", params).toString())
     }
 
     private fun emit(event: String, data: Any?) {

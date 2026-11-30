@@ -3,6 +3,8 @@ package app.remo.tv
 import android.app.Application
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkRequest
 import android.net.NetworkCapabilities
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -31,6 +33,8 @@ enum class Screen { ONBOARDING, SCAN, PAIR, REMOTE, TOUCH, NUM, KBD, APPS, IR, S
 enum class ErrorKind { WIFI, NONE, DENIED, LOST }
 
 enum class PinState { ENTER, CHECKING, OK, FAILED }
+
+enum class TouchMode { ARROWS, CURSOR }
 
 val IR_DEVICE = TvDevice(id = "ir", name = "ИК-пульт", ip = "", protocol = Protocol.IR)
 
@@ -72,6 +76,32 @@ class RemoViewModel(application: Application) : AndroidViewModel(application) {
     var imeContext by mutableStateOf<String?>(null)
         private set
     var text by mutableStateOf("")
+        private set
+    private var liveTextJob: Job? = null
+
+    var touchMode by mutableStateOf(TouchMode.ARROWS)
+
+    /** Phone's Wi‑Fi. Without it the TV is unreachable, which is not the same as "TV is off". */
+    var wifiOn by mutableStateOf(true)
+        private set
+    private val connectivity =
+        application.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    private val wifiCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+            viewModelScope.launch {
+                val was = wifiOn
+                wifiOn = true
+                val st = linkFlow.value.state
+                if (!was && !linkFlow.value.isIr && (st == LinkState.TV_OFF || st == LinkState.RECONNECTING)) {
+                    remo.connection.retryNow()
+                }
+            }
+        }
+
+        override fun onLost(network: Network) {
+            viewModelScope.launch { wifiOn = isWifiConnected() }
+        }
+    }
     var muted by mutableStateOf(false)
         private set
     /** Bumped on every IR transmission, drives the LED flash. */
@@ -90,6 +120,14 @@ class RemoViewModel(application: Application) : AndroidViewModel(application) {
         private set
 
     init {
+        wifiOn = isWifiConnected()
+        runCatching {
+            val req = NetworkRequest.Builder()
+                .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                .addTransportType(NetworkCapabilities.TRANSPORT_ETHERNET)
+                .build()
+            connectivity.registerNetworkCallback(req, wifiCallback)
+        }
         if (settings.onboardingDone) {
             val last = remo.devices.get(settings.lastDeviceId)
             when {
@@ -191,8 +229,15 @@ class RemoViewModel(application: Application) : AndroidViewModel(application) {
     // ---- discovery ----
     fun isWifiConnected(): Boolean {
         val cm = getApplication<Application>().getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
-        return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+        return cm.allNetworks.any { n ->
+            val caps = cm.getNetworkCapabilities(n) ?: return@any false
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+        }
+    }
+
+    override fun onCleared() {
+        runCatching { connectivity.unregisterNetworkCallback(wifiCallback) }
+        super.onCleared()
     }
 
     fun scan() {
@@ -331,6 +376,7 @@ class RemoViewModel(application: Application) : AndroidViewModel(application) {
                 l.isIr && !irAvailable -> showToast("Нет ИК-передатчика")
                 l.isIr -> showToast("Нет ИК-кода", key)
                 l.device == null -> showToast("ТВ не выбран")
+                !wifiOn -> showToast("Wi‑Fi на телефоне выключен")
                 l.state == LinkState.TV_OFF && key == Keys.POWER -> showToast("Нужен Wi‑Fi MAC для включения")
                 l.state == LinkState.TV_OFF -> showToast("ТВ выключен")
                 else -> showToast("Нет связи с ТВ")
@@ -348,9 +394,31 @@ class RemoViewModel(application: Application) : AndroidViewModel(application) {
 
     fun retryNow() = remo.connection.retryNow()
 
+    val cursorAvailable: Boolean get() = remo.connection.supportsCursor
+    fun moveCursor(dx: Int, dy: Int) = remo.connection.moveCursor(dx, dy)
+    fun leftClick(): Boolean {
+        val ok = remo.connection.leftClick()
+        if (!ok) showToast("Нет связи с ТВ")
+        return ok
+    }
+
+    val liveText: Boolean get() = remo.connection.supportsLiveText
+
+    /** On Tizen the text is mirrored to the TV while typing; "Отправить" then confirms it. */
+    fun changeText(t: String) {
+        text = t
+        if (!remo.connection.supportsLiveText) return
+        liveTextJob?.cancel()
+        liveTextJob = viewModelScope.launch {
+            delay(120)
+            remo.connection.updateText(t)
+        }
+    }
+
     fun sendText(): Boolean {
         val t = text.trim()
         if (t.isEmpty()) return false
+        liveTextJob?.cancel()
         val ok = remo.connection.sendText(t)
         if (ok) {
             remo.settings.update { s -> s.copy(recentTexts = (listOf(t) + s.recentTexts.filterNot { it == t }).take(5)) }

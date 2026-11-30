@@ -44,6 +44,7 @@ import app.remo.tv.notify.RemoteNotification
 import app.remo.tv.ui.components.BottomNav
 import app.remo.tv.ui.components.Emphasized
 import app.remo.tv.ui.components.LocalActions
+import app.remo.tv.ui.components.LocalWifiOn
 import app.remo.tv.ui.components.RemoteActions
 import app.remo.tv.ui.components.Tab
 import app.remo.tv.ui.components.ToastHost
@@ -170,7 +171,7 @@ fun RemoRoot(vm: RemoViewModel, finish: () -> Unit) {
         AndroidSettings.Global.getFloat(context.contentResolver, AndroidSettings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }
 
-    CompositionLocalProvider(LocalActions provides actions) {
+    CompositionLocalProvider(LocalActions provides actions, LocalWifiOn provides vm.wifiOn) {
         val c = Remo.colors
         Box(Modifier.fillMaxSize().background(c.bg).systemBarsPadding()) {
             Column(Modifier.fillMaxSize()) {
@@ -224,8 +225,8 @@ private fun ScreenContent(
         }
         Screen.SCAN -> ScanScreen(vm, if (vm.stack.size > 1) ({ vm.back(); Unit }) else null)
         Screen.PAIR -> PairScreen(vm, link, onBack = { vm.back() }, onUseIr = { vm.useIr() })
-        Screen.REMOTE -> RemoteScreen(vm, link, settings, toScan, toSettings) { vm.go(Screen.KBD) }
-        Screen.TOUCH -> TouchScreen(link, settings, toScan, toSettings)
+        Screen.REMOTE -> RemoteScreen(vm, link, settings, toScan, toSettings, onUseIr = { vm.useIr() }) { vm.go(Screen.KBD) }
+        Screen.TOUCH -> TouchScreen(vm, link, settings, toScan, toSettings)
         Screen.NUM -> NumScreen(link, settings, toScan, toSettings)
         Screen.KBD -> KeyboardScreen(vm, link, settings) { vm.back() }
         Screen.APPS -> AppsScreen(vm, link, settings, apps, toScan, toSettings)

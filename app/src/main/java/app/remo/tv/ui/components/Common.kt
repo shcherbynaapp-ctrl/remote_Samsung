@@ -399,11 +399,11 @@ fun SwitchRow(title: String, subtitle: String? = null, on: Boolean, onToggle: ()
 }
 
 @Composable
-fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+fun <T> Segmented(options: List<Pair<T, String>>, selected: T, inset: Boolean = true, onSelect: (T) -> Unit) {
     val c = Remo.colors
     val actions = LocalActions.current
     Row(
-        Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 14.dp).clip(RoundedCornerShape(14.dp)).background(c.pressed).padding(3.dp),
+        Modifier.fillMaxWidth().then(if (inset) Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp) else Modifier).clip(RoundedCornerShape(14.dp)).background(c.pressed).padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         options.forEach { (v, label) ->
