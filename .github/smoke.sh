@@ -27,7 +27,10 @@ tap() {
   adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
 }
 
-shot onboarding-1 3; alive start
+shot language 3; alive start
+tap "Українська"; shot language-uk 1; alive lang-uk
+tap "Русский"; shot language-ru 1; alive lang-ru
+tap "Продолжить"; shot onboarding-1 2; alive onboarding
 tap "Далее"; shot onboarding-2; alive next1
 tap "Далее"; shot onboarding-3; alive next2
 tap "Найти телевизор"; shot scan 3; alive scan
@@ -36,8 +39,8 @@ adb shell input keyevent KEYCODE_BACK; sleep 1
 tap "ИК-пульт этого телефона" || tap "Использовать ИК"; shot ir; alive ir
 tap "Громкость плюс"; shot ir-key 0; alive ir-key
 tap "Настройки"; shot settings; alive settings
-tap "Тёмная"; shot settings-dark; alive dark
-adb shell input keyevent KEYCODE_BACK; shot ir-dark; alive back
+tap "Светлая"; shot settings-light; alive light
+adb shell input keyevent KEYCODE_BACK; shot ir-light; alive back
 tap "Цифры"; shot numbers; alive numbers
 adb logcat -d -b crash | tail -40
 echo "Smoke test passed"
