@@ -26,3 +26,10 @@ sleep 8; shot 05-scan-result; alive scan
 adb shell cmd uimode night yes; sleep 2; shot 06-dark; alive dark
 adb logcat -d -b crash | tail -40
 echo "Smoke test passed"
+# Small copies in the log too, for reviewers who cannot download artifacts.
+for f in shots/*.png; do
+  if command -v convert >/dev/null; then
+    convert "$f" -resize 360x -quality 70 "${f%.png}.jpg"
+    echo "BEGIN-SHOT $(basename "${f%.png}")"; base64 -w0 "${f%.png}.jpg"; echo; echo "END-SHOT"
+  fi
+done
