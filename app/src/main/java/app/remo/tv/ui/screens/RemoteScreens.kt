@@ -50,6 +50,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -170,6 +171,10 @@ fun RemoteScreen(
                 CommandKey(Keys.TOOLS, RemoIcons.Dots, Modifier.weight(1f), caption = tr("Ещё"))
             }
             Rockers(settings.leftHanded, Modifier.staggerIn(3))
+            Spacer(Modifier.height(4.dp))
+            val mirror by app.remo.tv.cast.CastHub.mirror.collectAsState()
+            MirrorCta(mirror.phase == app.remo.tv.cast.MirrorPhase.LIVE, Modifier.staggerIn(4)) { vm.go(app.remo.tv.Screen.CAST) }
+            DiscoverCta(Modifier.staggerIn(5)) { vm.go(app.remo.tv.Screen.DISCOVER) }
         }
         if (!LocalWifiOn.current) NoWifiOverlay(onUseIr)
         else if (link.state == LinkState.TV_OFF) TvOffOverlay(link, settings, onDevice)
@@ -575,6 +580,10 @@ fun IrScreen(vm: RemoViewModel, link: Link, settings: Settings, flashSeq: Long, 
             ActionKey(tr("Цифры"), RemoIcons.Numbers, Modifier.weight(1f), caption = tr("Цифры"), onClick = onNumbers)
         }
         Rockers(settings.leftHanded, Modifier.staggerIn(3))
+        Spacer(Modifier.height(4.dp))
+        val mirror by app.remo.tv.cast.CastHub.mirror.collectAsState()
+        MirrorCta(mirror.phase == app.remo.tv.cast.MirrorPhase.LIVE, Modifier.staggerIn(4)) { vm.go(app.remo.tv.Screen.CAST) }
+        DiscoverCta(Modifier.staggerIn(5)) { vm.go(app.remo.tv.Screen.DISCOVER) }
         TextLink(tr("Перейти на Wi‑Fi"), Modifier.align(Alignment.CenterHorizontally), onClick = onWifi)
     }
 }

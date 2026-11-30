@@ -145,13 +145,41 @@ fun DeviceHeader(
             }
             Icon(RemoIcons.ChevronDown, null, Modifier.size(18.dp), tint = c.muted)
         }
-        LocalOpenCast.current?.let { open -> IconButton44(RemoIcons.Cast, tr("Трансляция"), onClick = open) }
-        IconButton44(RemoIcons.Gear, tr("Настройки"), onClick = onSettings)
+        SettingsPill(onSettings)
         PowerKey(pulse = powerPulse)
     }
 }
 
-enum class Tab(val title: String) { REMOTE(tr("Пульт")), TOUCH(tr("Тачпад")), NUM(tr("Цифры")), APPS(tr("Приложения")) }
+enum class Tab(private val ru: String) {
+    REMOTE("Пульт"), TOUCH("Тачпад"), NUM("Цифры"), APPS("Приложения");
+
+    val title: String get() = tr(ru)
+}
+
+/** Text button for Settings in the header: clearer than a gear icon. */
+@Composable
+fun SettingsPill(onClick: () -> Unit) {
+    val c = Remo.colors
+    val actions = LocalActions.current
+    val shape = RoundedCornerShape(16.dp)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.94f else 1f, spring(dampingRatio = 0.5f, stiffness = 700f), label = "sp")
+    Box(
+        Modifier
+            .heightIn(min = 44.dp)
+            .scale(scale)
+            .softShadow(shape)
+            .clip(shape)
+            .background(if (pressed) c.pressed else c.surface)
+            .keyEdge(shape)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button) { actions.haptic(Haptic.TAP); onClick() }
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(tr("Настройки"), style = Remo.type.caption, color = c.ink, maxLines = 1)
+    }
+}
 
 @Composable
 fun BottomNav(current: Tab, onSelect: (Tab) -> Unit) {

@@ -44,11 +44,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -303,3 +308,109 @@ private fun CastHero(modifier: Modifier, live: Boolean) {
         }
     }
 }
+
+/** Big call-to-action at the bottom of the remote: opens casting / screen mirroring. */
+@Composable
+fun MirrorCta(live: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val c = Remo.colors
+    val actions = LocalActions.current
+    val shape = RoundedCornerShape(26.dp)
+    val interaction = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.97f else 1f, spring(dampingRatio = 0.5f, stiffness = 600f), label = "mc")
+    val breath by rememberBreath(2400)
+    val reduce = LocalReduceMotion.current
+    val inf = rememberInfiniteTransition(label = "mcta")
+    val p by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(if (live) 1200 else 2200, easing = LinearEasing), RepeatMode.Restart), label = "w")
+    val shift by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(4200, easing = LinearEasing), RepeatMode.Reverse), label = "g")
+    val w = if (reduce) 0.4f else p
+    val g = if (reduce) 0.5f else shift
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 92.dp)
+            .graphicsScale(scale)
+            .neonGlow(c.neonB, 22.dp, 26.dp, if (c.dark) 0.35f + 0.3f * breath + (if (pressed) 0.3f else 0f) else 0f)
+            .then(if (!c.dark) Modifier.softShadow(shape, 4.dp) else Modifier)
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(c.neonA, c.neonB, c.neonC), start = Offset(-400f + 500f * g, 0f), end = Offset(600f + 700f * g, 300f)))
+            .clickable(interactionSource = interaction, indication = null, role = androidx.compose.ui.semantics.Role.Button) { actions.haptic(Haptic.TAP); onClick() }
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Canvas(Modifier.size(width = 64.dp, height = 56.dp)) {
+            val white = Color.White
+            val phW = 16.dp.toPx(); val phH = 28.dp.toPx()
+            val phY = size.height / 2 - phH / 2
+            drawRoundRect(white, Offset(0f, phY), Size(phW, phH), CornerRadius(4.dp.toPx()), style = Stroke(2.dp.toPx()))
+            val o = Offset(phW, size.height / 2)
+            for (i in 0 until 3) {
+                val q = (w + i / 3f) % 1f
+                val r = 8.dp.toPx() + q * 30.dp.toPx()
+                drawArc(white.copy(alpha = (1f - q) * 0.95f), -40f, 80f, false, Offset(o.x - r, o.y - r), Size(r * 2, r * 2), style = Stroke(2.5f.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(tr("Повтор экрана на ТВ"), style = Remo.type.title.copy(fontSize = 18.sp), color = Color.White, maxLines = 2)
+            if (live) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.5f + 0.5f * breath)))
+                    Spacer(Modifier.width(6.dp))
+                    Text(tr("В эфире"), style = Remo.type.label, color = Color.White)
+                }
+            } else {
+                Text(tr("Фото, видео и весь экран телефона"), style = Remo.type.small, color = Color.White.copy(alpha = 0.88f), modifier = Modifier.padding(top = 2.dp))
+            }
+        }
+        Box(Modifier.size(36.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.22f)), contentAlignment = Alignment.Center) {
+            Icon(RemoIcons.ChevronRight, null, Modifier.size(20.dp), tint = Color.White)
+        }
+    }
+}
+
+/** Secondary call-to-action under the mirror button: the features page, with a travelling neon edge. */
+@Composable
+fun DiscoverCta(modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val c = Remo.colors
+    val actions = LocalActions.current
+    val shape = RoundedCornerShape(22.dp)
+    val reduce = LocalReduceMotion.current
+    val inf = rememberInfiniteTransition(label = "dcta")
+    val a by inf.animateFloat(0f, 6.2832f, infiniteRepeatable(tween(5000, easing = LinearEasing), RepeatMode.Restart), label = "a")
+    val ang = if (reduce) 0.8f else a
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 70.dp)
+            .softShadow(shape)
+            .clip(shape)
+            .background(c.surface)
+            .drawWithContent {
+                drawContent()
+                val cx = size.width / 2; val cy = size.height / 2
+                val dx = kotlin.math.cos(ang) * size.width / 2; val dy = kotlin.math.sin(ang) * size.height / 2
+                val r = 22.dp.toPx(); val sw = 1.8f.dp.toPx()
+                drawRoundRect(
+                    Brush.linearGradient(listOf(c.neonA, c.neonB.copy(alpha = 0.15f), c.neonC), start = Offset(cx - dx, cy - dy), end = Offset(cx + dx, cy + dy)),
+                    Offset(sw / 2, sw / 2), Size(size.width - sw, size.height - sw), CornerRadius(r), style = Stroke(sw),
+                )
+            }
+            .clickable(role = androidx.compose.ui.semantics.Role.Button) { actions.haptic(Haptic.TAP); onClick() }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(44.dp).neonGlow(c.neonB, 10.dp, 14.dp, if (c.dark) 0.45f else 0f)
+                .clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(c.neonB, c.neonA))),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(RemoIcons.Sparkle, null, Modifier.size(24.dp).rotateDeg(if (reduce) 0f else ang * 57.3f / 8f), tint = Color.White)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(tr("Что умеет Remo"), style = Remo.type.bodyStrong.copy(fontSize = 16.sp), color = c.ink)
+            Text(tr("Возможности, жесты и все подсказки"), style = Remo.type.small, color = c.muted)
+        }
+        Icon(RemoIcons.ChevronRight, null, Modifier.size(18.dp), tint = c.muted)
+    }
+}
+
+private fun Modifier.graphicsScale(s: Float): Modifier = this.then(Modifier.graphicsLayer { scaleX = s; scaleY = s })
+private fun Modifier.rotateDeg(d: Float): Modifier = this.then(Modifier.graphicsLayer { rotationZ = d })

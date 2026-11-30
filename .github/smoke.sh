@@ -60,12 +60,18 @@ sleep 8; shot scan-result; alive scan-result
 adb shell input keyevent KEYCODE_BACK; sleep 1
 tap "ИК-пульт этого телефона" || tap "Использовать ИК"; shot ir; alive ir
 tap "Громкость плюс"; shot ir-key 0; alive ir-key
+swipe_up() { local wh; wh=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); local W=${wh%x*} H=${wh#*x}; adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/4)) 300; }
+swipe_down() { local wh; wh=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); local W=${wh%x*} H=${wh#*x}; adb shell input swipe $((W/2)) $((H/4)) $((W/2)) $((H*3/4)) 300; }
+swipe_up; swipe_up; shot remote-bottom 2; alive remote-bottom
+tap_scroll "Повтор экрана на ТВ"; shot cast 3; alive cast
+tap_scroll "Все возможности Remo"; shot discover 3; alive discover
+tap_scroll "Жесты"; shot discover-more 2; alive discover-more
+adb shell input keyevent KEYCODE_BACK; sleep 1
+adb shell input keyevent KEYCODE_BACK; sleep 1
+swipe_down; swipe_down; sleep 1
 tap "Настройки"; shot settings; alive settings
 tap "Светлая"; shot settings-light; alive light
 adb shell input keyevent KEYCODE_BACK; shot ir-light; alive back
 tap "Цифры"; shot numbers; alive numbers
-tap "Трансляция"; shot cast 3; alive cast
-tap_scroll "Все возможности Remo"; shot discover 3; alive discover
-tap_scroll "Жесты"; shot discover-more 2; alive discover-more
 adb logcat -d -b crash | tail -40
 echo "Smoke test passed"
