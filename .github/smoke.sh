@@ -64,5 +64,8 @@ tap "Настройки"; shot settings; alive settings
 tap "Светлая"; shot settings-light; alive light
 adb shell input keyevent KEYCODE_BACK; shot ir-light; alive back
 tap "Цифры"; shot numbers; alive numbers
+tap "Трансляция"; shot cast 3; alive cast
+tap_scroll "Все возможности Remo"; shot discover 3; alive discover
+tap_scroll "Жесты"; shot discover-more 2; alive discover-more
 adb logcat -d -b crash | tail -40
 echo "Smoke test passed"
