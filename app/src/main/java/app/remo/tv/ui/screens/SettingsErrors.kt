@@ -85,7 +85,7 @@ fun SettingsScreen(
         Caption("Внешний вид")
         Group {
             SectionLabel("Тема")
-            Segmented(listOf(ThemeMode.SYSTEM to "Системная", ThemeMode.LIGHT to "Светлая", ThemeMode.DARK to "Тёмная"), settings.theme) { v -> set { it.copy(theme = v) } }
+            Segmented(listOf(ThemeMode.DARK to "Тёмная", ThemeMode.LIGHT to "Светлая", ThemeMode.SYSTEM to "Системная"), settings.theme) { v -> set { it.copy(theme = v) } }
             GroupDivider()
             SwitchRow("Крупные кнопки", "Все кнопки на 15% больше", settings.bigButtons) { set { it.copy(bigButtons = !it.bigButtons) } }
             GroupDivider()
@@ -113,6 +113,27 @@ fun SettingsScreen(
             }
             GroupDivider()
             SwitchRow("Включать ТВ по сети", "Wake-on-LAN, нужен для кнопки питания", settings.wakeOnLan) { set { it.copy(wakeOnLan = !it.wakeOnLan) } }
+        }
+
+        Caption("Тачпад")
+        Group {
+            SectionLabel("Чувствительность курсора: ×${"%.1f".format(settings.cursorSpeed)}")
+            androidx.compose.material3.Slider(
+                value = settings.cursorSpeed, onValueChange = { vm.setCursorSpeed(it) }, valueRange = 0.4f..3f,
+                colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = c.accent, activeTrackColor = c.accent, inactiveTrackColor = c.pressed),
+                modifier = Modifier.padding(horizontal = 14.dp).padding(bottom = 6.dp),
+            )
+        }
+
+        Caption("Подсказки")
+        Group {
+            SwitchRow("Показывать подсказки", "Короткие советы на экранах пульта", settings.tipsEnabled) { set { it.copy(tipsEnabled = !it.tipsEnabled) } }
+            if (settings.dismissedTips.isNotEmpty()) {
+                GroupDivider()
+                GroupRow("Показать скрытые подсказки снова", titleColor = c.accent, leading = {
+                    IconTile(RemoIcons.Info, 36.dp, 18.dp, bg = c.accentContainer, tint = c.accent, radius = 12.dp)
+                }, onClick = { set { it.copy(dismissedTips = emptySet(), tipsEnabled = true) }; vm.showToast("Подсказки снова включены") })
+            }
         }
 
         Caption("Телевизоры")

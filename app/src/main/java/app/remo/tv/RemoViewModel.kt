@@ -448,6 +448,10 @@ class RemoViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updateSettings(block: (Settings) -> Settings) = remo.settings.update(block)
 
+    fun dismissTip(id: String) = remo.settings.update { it.copy(dismissedTips = it.dismissedTips + id) }
+
+    fun setCursorSpeed(v: Float) = remo.settings.update { it.copy(cursorSpeed = v.coerceIn(0.4f, 3f)) }
+
     fun showToast(text: String, code: String? = null) {
         toast = ToastMsg(text, code, ++toastSeq)
         toastVisible = true

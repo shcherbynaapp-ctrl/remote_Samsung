@@ -4,7 +4,11 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.remember
@@ -41,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -69,11 +74,26 @@ fun StatusDot(kind: DotKind) {
     val color = when (kind) {
         DotKind.OK -> c.ok; DotKind.WARN -> c.warn; DotKind.MUTED -> c.muted; DotKind.ERROR -> c.irLed
     }
+    val reduce = LocalReduceMotion.current
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "dot")
+    val breathe by t.animateFloat(
+        0f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(
+            tween(if (kind == DotKind.WARN) 900 else 2200, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            androidx.compose.animation.core.RepeatMode.Reverse,
+        ),
+        label = "b",
+    )
+    val b = if (reduce) 0.5f else breathe
     Box(
         Modifier
             .size(14.dp)
             .drawBehind {
-                if (kind == DotKind.OK) drawCircle(color.copy(alpha = 0.22f), radius = 7.dp.toPx())
+                when (kind) {
+                    DotKind.OK -> drawCircle(color.copy(alpha = 0.12f + 0.16f * b), radius = (5.5f + 1.5f * b).dp.toPx())
+                    DotKind.WARN -> drawCircle(color.copy(alpha = 0.10f + 0.25f * b), radius = (4f + 3f * b).dp.toPx())
+                    else -> Unit
+                }
                 drawCircle(color, radius = 4.dp.toPx())
             },
     )
@@ -88,6 +108,7 @@ fun DeviceHeader(
     ir: Boolean,
     onDevice: () -> Unit,
     onSettings: () -> Unit,
+    powerPulse: Boolean = false,
 ) {
     val c = Remo.colors
     val actions = LocalActions.current
@@ -96,6 +117,7 @@ fun DeviceHeader(
         Row(
             Modifier
                 .weight(1f)
+                .softShadow(shape)
                 .clip(shape)
                 .background(c.surface)
                 .keyEdge(shape)
@@ -104,7 +126,11 @@ fun DeviceHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(c.accentContainer), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.size(38.dp).clip(RoundedCornerShape(12.dp))
+                    .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(c.accentContainer, lerp(c.accentContainer, c.accent, 0.18f)))),
+                contentAlignment = Alignment.Center,
+            ) {
                 Icon(if (ir) RemoIcons.Ir else RemoIcons.Tv, null, Modifier.size(20.dp), tint = c.accent)
             }
             Column(Modifier.weight(1f)) {
@@ -118,7 +144,7 @@ fun DeviceHeader(
             Icon(RemoIcons.ChevronDown, null, Modifier.size(18.dp), tint = c.muted)
         }
         IconButton44(RemoIcons.Gear, "Настройки", onClick = onSettings)
-        PowerKey()
+        PowerKey(pulse = powerPulse)
     }
 }
 
@@ -128,7 +154,7 @@ enum class Tab(val title: String) { REMOTE("Пульт"), TOUCH("Тачпад"),
 fun BottomNav(current: Tab, onSelect: (Tab) -> Unit) {
     val c = Remo.colors
     val actions = LocalActions.current
-    Column(Modifier.fillMaxWidth().background(c.bg)) {
+    Column(Modifier.fillMaxWidth().background(if (c.dark) c.bg.copy(alpha = 0.86f) else c.bg)) {
         HorizontalDivider(color = c.line, thickness = 1.dp)
         Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 4.dp)) {
             Tab.entries.forEach { t ->
@@ -145,10 +171,19 @@ fun BottomNav(current: Tab, onSelect: (Tab) -> Unit) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Box(Modifier.width(pillW).height(32.dp).clip(RoundedCornerShape(16.dp)).background(pill), contentAlignment = Alignment.Center) {
+                    val bounce = rememberSelectBounce(on)
+                    val lit by animateFloatAsState(if (on && c.dark) 1f else 0f, tween(350), label = "lit")
+                    Box(
+                        Modifier.width(pillW).height(32.dp)
+                            .neonGlow(c.accent, 12.dp, 16.dp, 0.55f * lit)
+                            .clip(RoundedCornerShape(16.dp)).background(pill),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         Icon(
-                            when (t) { Tab.REMOTE -> RemoIcons.Remote; Tab.TOUCH -> RemoIcons.Touch; Tab.NUM -> RemoIcons.Numbers; Tab.APPS -> RemoIcons.Apps },
-                            null, Modifier.size(22.dp), tint = if (on) c.accent else c.muted,
+                            modifier = Modifier.size(22.dp).scale(bounce),
+                            imageVector = 
+when (t) { Tab.REMOTE -> RemoIcons.Remote; Tab.TOUCH -> RemoIcons.Touch; Tab.NUM -> RemoIcons.Numbers; Tab.APPS -> RemoIcons.Apps },
+                            contentDescription = null, tint = if (on) c.accent else c.muted,
                         )
                     }
                     Text(
@@ -171,8 +206,8 @@ fun ToastHost(msg: ToastMsg?, visible: Boolean, modifier: Modifier = Modifier) {
     AnimatedVisibility(
         visible = visible && msg != null,
         modifier = modifier,
-        enter = slideInVertically(tween(220, easing = Emphasized)) { -it * 2 },
-        exit = slideOutVertically(tween(220, easing = Emphasized)) { -it * 2 },
+        enter = slideInVertically(spring(dampingRatio = 0.72f, stiffness = 520f)) { -it * 2 } + fadeIn(tween(120)),
+        exit = slideOutVertically(tween(220, easing = Emphasized)) { -it * 2 } + fadeOut(tween(200)),
     ) {
         if (msg != null) {
             Row(
@@ -215,7 +250,7 @@ fun Banner(text: String, actionLabel: String?, onAction: () -> Unit) {
 @Composable
 fun PrimaryButton(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true, onClick: () -> Unit) {
     val c = Remo.colors
-    BigButton(text, icon, if (enabled) c.accent else c.pressed, Color.White, modifier, enabled, false, onClick)
+    BigButton(text, icon, if (enabled) c.accent else c.pressed, Color.White, modifier, enabled, false, onClick, neon = enabled && c.dark)
 }
 
 @Composable
@@ -227,7 +262,9 @@ fun SecondaryButton(text: String, modifier: Modifier = Modifier, icon: ImageVect
 @Composable
 private fun BigButton(
     text: String, icon: ImageVector?, bg: Color, fg: Color, modifier: Modifier, enabled: Boolean, edge: Boolean, onClick: () -> Unit,
+    neon: Boolean = false,
 ) {
+    val c = Remo.colors
     val actions = LocalActions.current
     val shape = RoundedCornerShape(18.dp)
     val interaction = remember { MutableInteractionSource() }
@@ -235,7 +272,12 @@ private fun BigButton(
     val scale by animateFloatAsState(if (pressed) 0.98f else 1f, tween(80), label = "btn")
     Row(
         modifier.fillMaxWidth().scale(scale).defaultMinSize(minHeight = 54.dp)
-            .clip(shape).background(if (pressed) lerp(bg, Color.Black, 0.08f) else bg)
+            .then(if (neon) Modifier.neonGlow(c.neonA, 16.dp, 18.dp, if (pressed) 0.9f else 0.45f) else Modifier)
+            .clip(shape)
+            .then(
+                if (neon) Modifier.background(Brush.horizontalGradient(listOf(lerp(c.neonA, Color.Black, if (pressed) 0.1f else 0f), lerp(c.neonB, Color.Black, if (pressed) 0.1f else 0f))))
+                else Modifier.background(if (pressed) lerp(bg, Color.Black, 0.08f) else bg),
+            )
             .then(if (edge) Modifier.keyEdge(shape) else Modifier)
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button) {
                 actions.haptic(Haptic.TAP); onClick()
@@ -322,7 +364,7 @@ fun TvCard(name: String, subtitle: String, protocol: Protocol, recent: Boolean, 
     val actions = LocalActions.current
     val shape = RoundedCornerShape(20.dp)
     Row(
-        modifier.fillMaxWidth().clip(shape).background(c.surface).keyEdge(shape)
+        modifier.fillMaxWidth().softShadow(shape).clip(shape).background(c.surface).keyEdge(shape)
             .clickable { actions.haptic(Haptic.TAP); onClick() }
             .padding(12.dp)
             .semantics { contentDescription = "$name, $subtitle, ${protocol.badge}"; role = Role.Button },
@@ -345,7 +387,7 @@ fun TvCard(name: String, subtitle: String, protocol: Protocol, recent: Boolean, 
 @Composable
 fun Group(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(20.dp)
-    Column(modifier.fillMaxWidth().clip(shape).background(Remo.colors.surface).keyEdge(shape), content = content)
+    Column(modifier.fillMaxWidth().softShadow(shape).clip(shape).background(Remo.colors.surface).keyEdge(shape), content = content)
 }
 
 @Composable
@@ -410,7 +452,7 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, inset: Boolean = 
             val on = v == selected
             Box(
                 Modifier.weight(1f).heightIn(min = 38.dp).clip(RoundedCornerShape(11.dp))
-                    .background(if (on) c.surface else Color.Transparent)
+                    .background(if (on) (if (c.dark) lerp(c.surface, c.accent, 0.22f) else c.surface) else Color.Transparent)
                     .clickable(role = Role.RadioButton) { actions.haptic(Haptic.TAP); onSelect(v) },
                 contentAlignment = Alignment.Center,
             ) {

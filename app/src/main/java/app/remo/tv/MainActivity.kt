@@ -15,6 +15,8 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -59,6 +61,8 @@ import app.remo.tv.ui.screens.RemoteScreen
 import app.remo.tv.ui.screens.ScanScreen
 import app.remo.tv.ui.screens.SettingsScreen
 import app.remo.tv.ui.screens.TouchScreen
+import app.remo.tv.ui.components.LocalReduceMotion
+import app.remo.tv.ui.components.NeonBackdrop
 import app.remo.tv.ui.theme.Remo
 import app.remo.tv.ui.theme.RemoTheme
 import app.remo.tv.ui.theme.isDark
@@ -171,10 +175,11 @@ fun RemoRoot(vm: RemoViewModel, finish: () -> Unit) {
         AndroidSettings.Global.getFloat(context.contentResolver, AndroidSettings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }
 
-    CompositionLocalProvider(LocalActions provides actions, LocalWifiOn provides vm.wifiOn) {
+    CompositionLocalProvider(LocalActions provides actions, LocalWifiOn provides vm.wifiOn, LocalReduceMotion provides reduceMotion) {
         val c = Remo.colors
-        Box(Modifier.fillMaxSize().background(c.bg).systemBarsPadding()) {
-            Column(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().background(c.bg)) {
+            NeonBackdrop(Modifier.fillMaxSize())
+            Column(Modifier.fillMaxSize().systemBarsPadding()) {
                 AnimatedContent(
                     targetState = vm.screen,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -183,8 +188,10 @@ fun RemoRoot(vm: RemoViewModel, finish: () -> Unit) {
                         if (reduceMotion) {
                             fadeIn(tween(200)) togetherWith fadeOut(tween(200))
                         } else {
-                            (slideInHorizontally(tween(300, easing = Emphasized)) { it / 8 * dir } + fadeIn(tween(300))) togetherWith
-                                (slideOutHorizontally(tween(300, easing = Emphasized)) { -it / 8 * dir } + fadeOut(tween(150)))
+                            (slideInHorizontally(tween(380, easing = Emphasized)) { it / 6 * dir } + fadeIn(tween(320, delayMillis = 40)) +
+                                scaleIn(tween(380, easing = Emphasized), initialScale = 0.96f)) togetherWith
+                                (slideOutHorizontally(tween(300, easing = Emphasized)) { -it / 10 * dir } + fadeOut(tween(160)) +
+                                    scaleOut(tween(300, easing = Emphasized), targetScale = 0.98f))
                         }
                     },
                     label = "screens",
@@ -201,7 +208,7 @@ fun RemoRoot(vm: RemoViewModel, finish: () -> Unit) {
                     }
                 }
             }
-            ToastHost(vm.toast, vm.toastVisible, Modifier.align(Alignment.TopCenter))
+            ToastHost(vm.toast, vm.toastVisible, Modifier.align(Alignment.TopCenter).systemBarsPadding())
         }
     }
 }
@@ -227,7 +234,7 @@ private fun ScreenContent(
         Screen.PAIR -> PairScreen(vm, link, onBack = { vm.back() }, onUseIr = { vm.useIr() })
         Screen.REMOTE -> RemoteScreen(vm, link, settings, toScan, toSettings, onUseIr = { vm.useIr() }) { vm.go(Screen.KBD) }
         Screen.TOUCH -> TouchScreen(vm, link, settings, toScan, toSettings)
-        Screen.NUM -> NumScreen(link, settings, toScan, toSettings)
+        Screen.NUM -> NumScreen(vm, link, settings, toScan, toSettings)
         Screen.KBD -> KeyboardScreen(vm, link, settings) { vm.back() }
         Screen.APPS -> AppsScreen(vm, link, settings, apps, toScan, toSettings)
         Screen.IR -> IrScreen(

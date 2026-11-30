@@ -1,6 +1,7 @@
 package app.remo.tv.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -116,19 +118,27 @@ fun RemoKey(
     container: Color = Remo.colors.key,
     pressedContainer: Color = Remo.colors.pressed,
     edge: Boolean = true,
+    glowCorner: Dp = 20.dp,
     onRepeat: () -> Unit = {},
     onPress: () -> Unit,
     content: @Composable BoxScope.(pressed: Boolean) -> Unit,
 ) {
     var pressed by remember { mutableStateOf(false) }
-    val bg by animateColorAsState(if (pressed) pressedContainer else container, tween(120), label = "key")
+    val bg by animateColorAsState(if (pressed) pressedContainer else container, tween(if (pressed) 60 else 220), label = "key")
+    // Accent glow ring: flashes in on press, fades out slowly after release.
+    val glow by animateFloatAsState(if (pressed) 1f else 0f, tween(if (pressed) 70 else 380), label = "glow")
+    val accent = Remo.colors.accent
+    val dark = Remo.colors.dark
     Box(
         modifier = modifier
             .defaultMinSize(minHeight = Remo.sizes.key(minHeight))
             .pressable(label, repeat, onPressedChange = { pressed = it }, onRepeat = onRepeat, onPress = onPress)
+            .then(if (dark && container.alpha > 0f) Modifier.neonGlow(accent, 14.dp, glowCorner, 0.85f * glow) else Modifier)
+            .then(if (container.alpha > 0f) Modifier.softShadow(shape, if (pressed) 0.5.dp else 1.5.dp) else Modifier)
             .clip(shape)
             .background(bg)
-            .then(if (edge) Modifier.keyEdge(shape) else Modifier),
+            .then(if (edge) Modifier.keyEdge(shape) else Modifier)
+            .then(if (glow > 0.01f) Modifier.border(1.5.dp, accent.copy(alpha = 0.55f * glow), shape) else Modifier),
         contentAlignment = Alignment.Center,
     ) { content(pressed) }
 }
@@ -198,15 +208,24 @@ fun ActionKey(
 
 /** Red, separated power button. */
 @Composable
-fun PowerKey(modifier: Modifier = Modifier, size: Dp = 52.dp) {
+fun PowerKey(modifier: Modifier = Modifier, size: Dp = 52.dp, pulse: Boolean = false) {
     val c = Remo.colors
     val actions = LocalActions.current
     var pressed by remember { mutableStateOf(false) }
     val bg by animateColorAsState(if (pressed) c.error else lerp(c.key, c.error, 0.16f), tween(120), label = "pw")
+    val pwGlow by animateFloatAsState(if (pressed) 1f else 0.28f, tween(if (pressed) 70 else 420), label = "pwg")
+    if (pulse) {
+        Box(modifier.size(size), contentAlignment = Alignment.Center) {
+            PulseRings(c.error, Modifier.requiredSize(size + 22.dp))
+            PowerKey(Modifier, size, pulse = false)
+        }
+        return
+    }
     Box(
         modifier
             .size(size)
             .pressable("Питание", onPressedChange = { pressed = it }) { actions.key(Keys.POWER, Haptic.POWER) }
+            .then(if (c.dark) Modifier.neonGlow(c.error, 14.dp, null, pwGlow) else Modifier)
             .clip(CircleShape)
             .background(bg),
         contentAlignment = Alignment.Center,

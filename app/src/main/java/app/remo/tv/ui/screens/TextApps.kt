@@ -1,5 +1,7 @@
 package app.remo.tv.ui.screens
 
+import app.remo.tv.ui.components.TipCard
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.background
@@ -75,6 +77,7 @@ fun KeyboardScreen(vm: RemoViewModel, link: Link, settings: Settings, onBack: ()
     val live = vm.liveText
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(top = 4.dp, bottom = 14.dp)) {
         TopBar("Ввод на ТВ", onBack)
+        TipCard(Tips.keyboard, settings.tipsEnabled, settings.dismissedTips, vm::dismissTip, Modifier.padding(bottom = 12.dp))
         val shape = RoundedCornerShape(14.dp)
         Row(
             Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(shape).background(c.surface).keyEdge(shape).padding(horizontal = 12.dp, vertical = 9.dp),
@@ -183,6 +186,7 @@ fun AppsScreen(vm: RemoViewModel, link: Link, settings: Settings, apps: List<TvA
     val rest = filtered.filterNot { it.id in settings.pinnedApps }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(top = 4.dp, bottom = 14.dp)) {
         Header(link, settings, onDevice, onSettings)
+        TipCard(Tips.apps, settings.tipsEnabled && tizen, settings.dismissedTips, vm::dismissTip, Modifier.padding(top = 6.dp))
         if (tizen) {
             val shape = RoundedCornerShape(16.dp)
             Row(

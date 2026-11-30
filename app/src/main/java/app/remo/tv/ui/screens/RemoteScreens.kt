@@ -1,9 +1,29 @@
 package app.remo.tv.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import app.remo.tv.ui.components.neonGlow
+import app.remo.tv.ui.components.PulseRings
+import app.remo.tv.ui.components.TipCard
+import app.remo.tv.ui.components.softShadow
+import app.remo.tv.ui.components.staggerIn
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -100,13 +120,14 @@ fun headerStatus(link: Link, irCodeSet: String, wifiOn: Boolean = true): Triple<
 
 @Composable
 fun Header(link: Link, settings: Settings, onDevice: () -> Unit, onSettings: () -> Unit) {
-    val (name, dot, status) = headerStatus(link, settings.irCodeSet.title.substringBefore(" ·"), LocalWifiOn.current)
-    DeviceHeader(name, status, dot, link.isIr, onDevice, onSettings)
+    val wifi = LocalWifiOn.current
+    val (name, dot, status) = headerStatus(link, settings.irCodeSet.title.substringBefore(" ·"), wifi)
+    DeviceHeader(name, status, dot, link.isIr, onDevice, onSettings, powerPulse = wifi && link.state == LinkState.TV_OFF)
 }
 
 @Composable
-private fun Row4(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), content = content)
+private fun Row4(modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), content = content)
 }
 
 /** Main remote: everything frequent under the thumb, no scrolling. */
@@ -127,22 +148,26 @@ fun RemoteScreen(
                     "Сейчас",
                 ) { vm.retryNow() }
             }
-            Row4 {
+            TipCard(
+                Tips.remote.filter { it.id != "remote.volkeys" || settings.volumeKeys },
+                settings.tipsEnabled && link.state == LinkState.CONNECTED, settings.dismissedTips, vm::dismissTip,
+            )
+            Row4(Modifier.staggerIn(0)) {
                 CommandKey(Keys.SOURCE, RemoIcons.Source, Modifier.weight(1f), caption = "Источник")
                 CommandKey(Keys.MUTE, RemoIcons.Mute, Modifier.weight(1f), caption = "Без звука", tint = if (vm.muted) Remo.colors.error else Remo.colors.ink)
                 ActionKey("Ввод текста", RemoIcons.Keyboard, Modifier.weight(1f), caption = "Текст", onClick = onKeyboard)
                 CommandKey(Keys.MENU, RemoIcons.Gear, Modifier.weight(1f), caption = "Меню")
             }
             Spacer(Modifier.height(2.dp))
-            DPad(Modifier.align(Alignment.CenterHorizontally))
+            DPad(Modifier.align(Alignment.CenterHorizontally).staggerIn(1))
             Spacer(Modifier.height(2.dp))
-            Row4 {
+            Row4(Modifier.staggerIn(2)) {
                 CommandKey(Keys.RETURN, RemoIcons.Back, Modifier.weight(1f), caption = "Назад")
                 CommandKey(Keys.HOME, RemoIcons.Home, Modifier.weight(1f), caption = "Домой")
                 CommandKey(Keys.PLAY, RemoIcons.PlayPause, Modifier.weight(1f), caption = "Пауза")
                 CommandKey(Keys.TOOLS, RemoIcons.Dots, Modifier.weight(1f), caption = "Ещё")
             }
-            Rockers(settings.leftHanded)
+            Rockers(settings.leftHanded, Modifier.staggerIn(3))
         }
         if (!LocalWifiOn.current) NoWifiOverlay(onUseIr)
         else if (link.state == LinkState.TV_OFF) TvOffOverlay(link, settings, onDevice)
@@ -159,8 +184,11 @@ private fun NoWifiOverlay(onUseIr: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Box(Modifier.size(96.dp).clip(CircleShape).background(lerp(c.surface, c.warn, 0.16f)), contentAlignment = Alignment.Center) {
-            Icon(RemoIcons.WifiOff, null, Modifier.size(40.dp), tint = c.warn)
+        Box(Modifier.size(150.dp), contentAlignment = Alignment.Center) {
+            PulseRings(c.warn, Modifier.fillMaxSize(), rings = 2, periodMs = 2600)
+            Box(Modifier.size(96.dp).clip(CircleShape).background(lerp(c.surface, c.warn, 0.16f)), contentAlignment = Alignment.Center) {
+                Icon(RemoIcons.WifiOff, null, Modifier.size(40.dp), tint = c.warn)
+            }
         }
         Spacer(Modifier.height(16.dp))
         ScreenTitle("Wi‑Fi на телефоне выключен", align = TextAlign.Center)
@@ -185,11 +213,14 @@ private fun TvOffOverlay(link: Link, settings: Settings, onDevice: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Box(
-            Modifier.size(96.dp).clip(CircleShape).background(lerp(c.surface, c.error, 0.15f))
-                .semantics { contentDescription = "Включить" },
-            contentAlignment = Alignment.Center,
-        ) { Icon(RemoIcons.Power, null, Modifier.size(40.dp), tint = c.error) }
+        Box(Modifier.size(150.dp), contentAlignment = Alignment.Center) {
+            PulseRings(c.error, Modifier.fillMaxSize(), rings = 3, periodMs = 2400)
+            Box(
+                Modifier.size(96.dp).clip(CircleShape).background(lerp(c.surface, c.error, 0.15f))
+                    .semantics { contentDescription = "Включить" },
+                contentAlignment = Alignment.Center,
+            ) { Icon(RemoIcons.Power, null, Modifier.size(40.dp), tint = c.error) }
+        }
         Spacer(Modifier.height(16.dp))
         ScreenTitle("Телевизор выключен", align = TextAlign.Center)
         ScreenSub(
@@ -222,6 +253,9 @@ fun TouchScreen(vm: RemoViewModel, link: Link, settings: Settings, onDevice: () 
     val scope = rememberCoroutineScope()
     val cursorAvailable = vm.cursorAvailable
     val cursor = cursorAvailable && vm.touchMode == TouchMode.CURSOR
+    val speed by rememberUpdatedState(settings.cursorSpeed)
+    /** Pointer gain: sensitivity × acceleration that grows with finger speed (px per event). */
+    fun gain(d: Float): Float = speed * (1f + ((d - 3f) / 18f).coerceIn(0f, 1.6f))
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -245,9 +279,30 @@ fun TouchScreen(vm: RemoViewModel, link: Link, settings: Settings, onDevice: () 
         if (cursorAvailable) {
             Segmented(listOf(TouchMode.ARROWS to "Стрелки", TouchMode.CURSOR to "Курсор"), vm.touchMode, inset = false) { vm.touchMode = it }
         }
+        AnimatedVisibility(
+            visible = cursor,
+            enter = expandVertically(spring(dampingRatio = 0.85f, stiffness = 420f)) + fadeIn(),
+            exit = shrinkVertically(tween(200)) + fadeOut(tween(150)),
+        ) {
+            SensitivitySlider(settings.cursorSpeed, vm::setCursorSpeed)
+        }
+        TipCard(
+            if (cursor) Tips.touchCursor else Tips.touchArrows.filter { it.id != "touch.cursor" || cursorAvailable },
+            settings.tipsEnabled, settings.dismissedTips, vm::dismissTip,
+        )
         val shape = RoundedCornerShape(28.dp)
+        val padGlow by androidx.compose.animation.core.animateFloatAsState(if (trail.isNotEmpty()) 1f else 0f, tween(if (trail.isNotEmpty()) 120 else 600), label = "pad")
         Box(
-            Modifier.weight(1f).fillMaxWidth().heightIn(min = 260.dp).clip(shape).background(c.surface).keyEdge(shape)
+            Modifier.weight(1f).fillMaxWidth().heightIn(min = 260.dp)
+                .then(if (c.dark) Modifier.neonGlow(c.neonA, 20.dp, 28.dp, 0.12f + 0.4f * padGlow) else Modifier)
+                .clip(shape).background(c.surface).keyEdge(shape)
+                .then(
+                    if (c.dark) Modifier.border(
+                        1.5.dp,
+                        androidx.compose.ui.graphics.Brush.linearGradient(listOf(c.neonA.copy(alpha = 0.25f + 0.6f * padGlow), c.neonB.copy(alpha = 0.15f + 0.5f * padGlow), c.neonC.copy(alpha = 0.25f + 0.6f * padGlow))),
+                        shape,
+                    ) else Modifier,
+                )
                 .semantics {
                     contentDescription = if (cursor) "Тачпад, режим курсора. Ведите пальцем, касание — щелчок"
                     else "Тачпад. Свайп — стрелки, касание — OK, удержание — меню «Ещё»"
@@ -285,9 +340,10 @@ fun TouchScreen(vm: RemoViewModel, link: Link, settings: Settings, onDevice: () 
                                 showFlash(RemoIcons.Dots)
                             }
                             if (cursor) {
-                                pendX += delta.x; pendY += delta.y
+                                val g = gain(hypot(delta.x, delta.y))
+                                pendX += delta.x * g; pendY += delta.y * g
                                 if (nowMs - lastMove >= 25 && (abs(pendX) >= 1f || abs(pendY) >= 1f)) {
-                                    vm.moveCursor((pendX * 1.5f).roundToInt(), (pendY * 1.5f).roundToInt())
+                                    vm.moveCursor(pendX.roundToInt(), pendY.roundToInt())
                                     pendX = 0f; pendY = 0f; lastMove = nowMs
                                 }
                             } else if (!longFired) {
@@ -305,7 +361,7 @@ fun TouchScreen(vm: RemoViewModel, link: Link, settings: Settings, onDevice: () 
                         }
                         if (longFired) return@awaitEachGesture
                         if (cursor) {
-                            if (pendX != 0f || pendY != 0f) vm.moveCursor((pendX * 1.5f).roundToInt(), (pendY * 1.5f).roundToInt())
+                            if (abs(pendX) >= 1f || abs(pendY) >= 1f) vm.moveCursor(pendX.roundToInt(), pendY.roundToInt())
                             if (maxMove < tapSlop) {
                                 if (vm.leftClick()) actions.haptic(Haptic.OK) else actions.haptic(Haptic.ERROR)
                                 showFlash(RemoIcons.Check)
@@ -337,7 +393,11 @@ fun TouchScreen(vm: RemoViewModel, link: Link, settings: Settings, onDevice: () 
                 }
                 trail.forEach { t ->
                     val age = ((now - t.born) / 500f).coerceIn(0f, 1f)
-                    drawCircle(c.accent.copy(alpha = 1f - age), 9.dp.toPx() * (1f - 0.7f * age), t.pos)
+                    if (c.dark) {
+                        drawCircle(c.neonC.copy(alpha = 0.16f * (1f - age)), 26.dp.toPx() * (1f - 0.4f * age), t.pos)
+                        drawCircle(c.neonB.copy(alpha = 0.22f * (1f - age)), 15.dp.toPx() * (1f - 0.5f * age), t.pos)
+                    }
+                    drawCircle(lerp(c.accent, c.neonC, age).copy(alpha = 1f - age), 9.dp.toPx() * (1f - 0.7f * age), t.pos)
                 }
             }
             val icon = flashIcon
@@ -360,12 +420,6 @@ fun TouchScreen(vm: RemoViewModel, link: Link, settings: Settings, onDevice: () 
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp),
             )
         }
-        if (cursor) {
-            Text(
-                "Курсор виден в браузере и приложениях, которые его поддерживают. В меню ТВ используйте «Стрелки».",
-                style = Remo.type.small, color = c.muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
-            )
-        }
         Row4 {
             CommandKey(Keys.RETURN, RemoIcons.Back, Modifier.weight(1f), caption = "Назад")
             CommandKey(Keys.HOME, RemoIcons.Home, Modifier.weight(1f), caption = "Домой")
@@ -375,25 +429,68 @@ fun TouchScreen(vm: RemoViewModel, link: Link, settings: Settings, onDevice: () 
     }
 }
 
+/** Cursor sensitivity: 0.4×–3×, a tick of haptics on every 0.2 step, value shown live. */
+@Composable
+private fun SensitivitySlider(value: Float, onChange: (Float) -> Unit) {
+    val c = Remo.colors
+    val actions = LocalActions.current
+    var local by remember { mutableFloatStateOf(value) }
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        Modifier.fillMaxWidth().softShadow(shape).clip(shape).background(c.surface).keyEdge(shape)
+            .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 4.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Чувствительность курсора", style = Remo.type.bodyStrong.copy(fontSize = 14.sp), color = c.ink, modifier = Modifier.weight(1f))
+            val label = "×" + String.format(java.util.Locale.US, "%.1f", local)
+            AnimatedContent(label, transitionSpec = {
+                (slideInVertically { it / 2 } + fadeIn(tween(150))) togetherWith (slideOutVertically { -it / 2 } + fadeOut(tween(120)))
+            }, label = "speed") { t ->
+                Text(t, style = Remo.type.bodyStrong.copy(fontSize = 14.sp), color = c.accent)
+            }
+        }
+        Slider(
+            value = local,
+            onValueChange = { v ->
+                if ((v * 5).roundToInt() != (local * 5).roundToInt()) actions.haptic(Haptic.REPEAT)
+                local = v
+                onChange(v)
+            },
+            valueRange = 0.4f..3f,
+            colors = SliderDefaults.colors(
+                thumbColor = c.accent,
+                activeTrackColor = c.accent,
+                inactiveTrackColor = c.pressed,
+            ),
+            modifier = Modifier.semantics { contentDescription = "Чувствительность курсора" },
+        )
+        Row(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+            Text("Точнее", style = Remo.type.label, color = c.muted, modifier = Modifier.weight(1f))
+            Text("Быстрее", style = Remo.type.label, color = c.muted)
+        }
+    }
+}
+
 /** Numbers, colour keys and media transport. */
 @Composable
-fun NumScreen(link: Link, settings: Settings, onDevice: () -> Unit, onSettings: () -> Unit) {
+fun NumScreen(vm: RemoViewModel, link: Link, settings: Settings, onDevice: () -> Unit, onSettings: () -> Unit) {
     val c = Remo.colors
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(top = 4.dp, bottom = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Header(link, settings, onDevice, onSettings)
+        TipCard(Tips.numbers, settings.tipsEnabled, settings.dismissedTips, vm::dismissTip)
         NumberPad()
         Spacer(Modifier.height(4.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth().staggerIn(4), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             listOf(
                 Triple(Keys.RED, "A", Color(0xFFFF4D4D)), Triple(Keys.GREEN, "B", Color(0xFF2FC46B)),
                 Triple(Keys.YELLOW, "C", Color(0xFFF5C400)), Triple(Keys.CYAN, "D", Color(0xFF3A8BFF)),
             ).forEach { (k, l, col) -> ColorKey(k, l, col, Modifier.weight(1f)) }
         }
         Spacer(Modifier.height(4.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().staggerIn(5), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val sh = RoundedCornerShape(16.dp)
             CommandKey(Keys.REWIND, RemoIcons.Rewind, Modifier.weight(1f), shape = sh, minHeight = 50.dp)
             CommandKey(Keys.PLAY, RemoIcons.PlayPause, Modifier.weight(1f), shape = sh, minHeight = 50.dp)
@@ -408,12 +505,12 @@ fun NumScreen(link: Link, settings: Settings, onDevice: () -> Unit, onSettings: 
 fun ColumnScope.NumberPad() {
     val c = Remo.colors
     val rows = listOf(listOf(1, 2, 3), listOf(4, 5, 6), listOf(7, 8, 9))
-    rows.forEach { r ->
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    rows.forEachIndexed { i, r ->
+        Row(Modifier.fillMaxWidth().staggerIn(i), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             r.forEach { n -> CommandKey(Keys.digit(n), text = n.toString(), modifier = Modifier.weight(1f), minHeight = 56.dp) }
         }
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.fillMaxWidth().staggerIn(3), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         CommandKey(Keys.PLUS100, modifier = Modifier.weight(1f), text = "−", minHeight = 56.dp, tint = c.muted, label = "Подканал")
         CommandKey(Keys.digit(0), text = "0", modifier = Modifier.weight(1f), minHeight = 56.dp)
         CommandKey(Keys.PRECH, modifier = Modifier.weight(1f), caption = "Пред.", minHeight = 56.dp, label = "Предыдущий канал")
@@ -461,20 +558,21 @@ fun IrScreen(vm: RemoViewModel, link: Link, settings: Settings, flashSeq: Long, 
                 style = Remo.type.body.copy(fontSize = 13.5.sp), color = if (led.value > 0.1f) c.ink else c.muted,
             )
         }
-        Row4 {
+        TipCard(Tips.ir, settings.tipsEnabled && vm.irAvailable, settings.dismissedTips, vm::dismissTip)
+        Row4(Modifier.staggerIn(0)) {
             CommandKey(Keys.SOURCE, RemoIcons.Source, Modifier.weight(1f), caption = "Источник")
             CommandKey(Keys.MUTE, RemoIcons.Mute, Modifier.weight(1f), caption = "Без звука")
             CommandKey(Keys.MENU, RemoIcons.Gear, Modifier.weight(1f), caption = "Меню")
             CommandKey(Keys.INFO, RemoIcons.Info, Modifier.weight(1f), caption = "Инфо")
         }
-        DPad(Modifier.align(Alignment.CenterHorizontally))
-        Row4 {
+        DPad(Modifier.align(Alignment.CenterHorizontally).staggerIn(1))
+        Row4(Modifier.staggerIn(2)) {
             CommandKey(Keys.RETURN, RemoIcons.Back, Modifier.weight(1f), caption = "Назад")
             CommandKey(Keys.HOME, RemoIcons.Home, Modifier.weight(1f), caption = "Домой")
             CommandKey(Keys.PLAY, RemoIcons.PlayPause, Modifier.weight(1f), caption = "Пауза")
             ActionKey("Цифры", RemoIcons.Numbers, Modifier.weight(1f), caption = "Цифры", onClick = onNumbers)
         }
-        Rockers(settings.leftHanded)
+        Rockers(settings.leftHanded, Modifier.staggerIn(3))
         TextLink("Перейти на Wi‑Fi", Modifier.align(Alignment.CenterHorizontally), onClick = onWifi)
     }
 }

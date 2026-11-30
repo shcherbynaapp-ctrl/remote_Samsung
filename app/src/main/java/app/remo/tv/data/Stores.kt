@@ -82,7 +82,7 @@ class SettingsStore(context: Context) {
         val d = Settings()
         return Settings(
             onboardingDone = prefs.getBoolean("onboardingDone", d.onboardingDone),
-            theme = enumOr(prefs.getString("theme", null), d.theme),
+            theme = enumOr(prefs.getString("theme_v2", null), d.theme),
             bigButtons = prefs.getBoolean("bigButtons", d.bigButtons),
             leftHanded = prefs.getBoolean("leftHanded", d.leftHanded),
             haptics = enumOr(prefs.getString("haptics", null), d.haptics),
@@ -94,6 +94,9 @@ class SettingsStore(context: Context) {
             irCodeSet = enumOr(prefs.getString("irCodeSet", null), d.irCodeSet),
             lastDeviceId = prefs.getString("lastDeviceId", null),
             pinnedApps = prefs.getStringSet("pinnedApps", emptySet())?.toSet() ?: emptySet(),
+            cursorSpeed = prefs.getFloat("cursorSpeed", d.cursorSpeed),
+            tipsEnabled = prefs.getBoolean("tipsEnabled", d.tipsEnabled),
+            dismissedTips = prefs.getStringSet("dismissedTips", emptySet())?.toSet() ?: emptySet(),
             recentTexts = runCatching {
                 val a = JSONArray(prefs.getString("recentTexts", "[]"))
                 (0 until a.length()).map { a.getString(it) }
@@ -104,7 +107,7 @@ class SettingsStore(context: Context) {
     private fun save(s: Settings) {
         prefs.edit()
             .putBoolean("onboardingDone", s.onboardingDone)
-            .putString("theme", s.theme.name)
+            .putString("theme_v2", s.theme.name)
             .putBoolean("bigButtons", s.bigButtons)
             .putBoolean("leftHanded", s.leftHanded)
             .putString("haptics", s.haptics.name)
@@ -117,6 +120,9 @@ class SettingsStore(context: Context) {
             .putString("lastDeviceId", s.lastDeviceId)
             .putStringSet("pinnedApps", s.pinnedApps)
             .putString("recentTexts", JSONArray(s.recentTexts).toString())
+            .putFloat("cursorSpeed", s.cursorSpeed)
+            .putBoolean("tipsEnabled", s.tipsEnabled)
+            .putStringSet("dismissedTips", s.dismissedTips)
             .apply()
     }
 

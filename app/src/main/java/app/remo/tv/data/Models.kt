@@ -51,7 +51,7 @@ enum class IrCodeSet(val title: String) {
 
 data class Settings(
     val onboardingDone: Boolean = false,
-    val theme: ThemeMode = ThemeMode.SYSTEM,
+    val theme: ThemeMode = ThemeMode.DARK,
     val bigButtons: Boolean = false,
     val leftHanded: Boolean = false,
     val haptics: HapticLevel = HapticLevel.LIGHT,
@@ -64,4 +64,8 @@ data class Settings(
     val lastDeviceId: String? = null,
     val pinnedApps: Set<String> = emptySet(),
     val recentTexts: List<String> = emptyList(),
+    /** Cursor sensitivity multiplier for the touchpad, 0.4–3.0. */
+    val cursorSpeed: Float = 1.2f,
+    val tipsEnabled: Boolean = true,
+    val dismissedTips: Set<String> = emptySet(),
 )

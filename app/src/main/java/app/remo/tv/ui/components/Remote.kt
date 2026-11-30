@@ -38,6 +38,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -67,17 +68,25 @@ fun DPad(modifier: Modifier = Modifier) {
     val size = Remo.sizes.key(248.dp)
     var active by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    // Ripple from the touch point inside the pressed sector.
+    var rippleAt by remember { mutableStateOf(Offset.Zero) }
+    val ripple = remember { Animatable(1f) }
     val pressedFill = lerp(c.key, c.accent, 0.24f)
     val upBg by animateColorAsState(if (active == Keys.UP) pressedFill else c.key, tween(120), label = "u")
     val downBg by animateColorAsState(if (active == Keys.DOWN) pressedFill else c.key, tween(120), label = "d")
     val leftBg by animateColorAsState(if (active == Keys.LEFT) pressedFill else c.key, tween(120), label = "l")
     val rightBg by animateColorAsState(if (active == Keys.RIGHT) pressedFill else c.key, tween(120), label = "r")
 
+    val spin by rememberNeonSpin(9000)
+    val breath by rememberBreath(3200)
     Box(
         modifier
             .size(size)
+            .softShadow(CircleShape, 3.dp)
+            .then(if (c.dark) Modifier.neonGlow(c.neonA.copy(alpha = 0.55f), 26.dp, null, 0.35f + 0.25f * breath) else Modifier)
             .clip(CircleShape)
             .border(1.dp, c.line, CircleShape)
+            .then(if (c.dark) Modifier.neonRim(spin, listOf(c.neonA, c.neonB.copy(alpha = 0.2f), c.neonC, c.neonA.copy(alpha = 0.15f)), 1.5.dp, 0.75f) else Modifier)
             .semantics { contentDescription = "Кнопки навигации" }
             .pointerInput(Unit) {
                 awaitEachGesture {
@@ -88,6 +97,8 @@ fun DPad(modifier: Modifier = Modifier) {
                     if (hypot(dx, dy) < 49.dp.toPx() * (r / 124.dp.toPx())) return@awaitEachGesture
                     val key = if (abs(dx) > abs(dy)) (if (dx > 0) Keys.RIGHT else Keys.LEFT) else (if (dy > 0) Keys.DOWN else Keys.UP)
                     active = key
+                    rippleAt = down.position
+                    scope.launch { ripple.snapTo(0f); ripple.animateTo(1f, tween(450, easing = Emphasized)) }
                     actions.key(key)
                     var job: Job? = scope.launch {
                         delay(420)
@@ -103,10 +114,29 @@ fun DPad(modifier: Modifier = Modifier) {
             val r = this.size.minDimension / 2f
             val center = Offset(r, r)
             // Sectors as 90° wedges centred on each direction.
-            drawArc(rightBg, -45f, 90f, true, Offset.Zero, Size(r * 2, r * 2))
-            drawArc(downBg, 45f, 90f, true, Offset.Zero, Size(r * 2, r * 2))
-            drawArc(leftBg, 135f, 90f, true, Offset.Zero, Size(r * 2, r * 2))
-            drawArc(upBg, 225f, 90f, true, Offset.Zero, Size(r * 2, r * 2))
+            // Slightly lighter towards the rim gives the pad a soft, domed look.
+            val rim = if (c.dark) Color.White.copy(alpha = 0.035f) else Color.Black.copy(alpha = 0.025f)
+            fun fill(col: Color) = Brush.radialGradient(listOf(col, col, androidx.compose.ui.graphics.lerp(col, if (c.dark) Color.White else Color.Black, if (c.dark) 0.04f else 0.03f)), center, r)
+            drawArc(fill(rightBg), -45f, 90f, true, Offset.Zero, Size(r * 2, r * 2))
+            drawArc(fill(downBg), 45f, 90f, true, Offset.Zero, Size(r * 2, r * 2))
+            drawArc(fill(leftBg), 135f, 90f, true, Offset.Zero, Size(r * 2, r * 2))
+            drawArc(fill(upBg), 225f, 90f, true, Offset.Zero, Size(r * 2, r * 2))
+            drawCircle(rim, r - 1.dp.toPx(), center, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+            if (ripple.value < 1f) {
+                drawCircle(c.accent.copy(alpha = 0.22f * (1f - ripple.value)), r * 0.15f + r * 0.85f * ripple.value, rippleAt)
+                if (c.dark) {
+                    // Neon arc lights up along the rim of the pressed sector.
+                    val start = when (active) { Keys.RIGHT -> -45f; Keys.DOWN -> 45f; Keys.LEFT -> 135f; Keys.UP -> 225f; else -> null }
+                    if (start != null) {
+                        val w = 4.dp.toPx()
+                        drawArc(
+                            c.neonC.copy(alpha = 0.9f * (1f - ripple.value * 0.6f)), start + 6f, 78f, false,
+                            Offset(w / 2, w / 2), Size(r * 2 - w, r * 2 - w),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+                        )
+                    }
+                }
+            }
             // 3 dp gaps between sectors, in the background colour.
             val g = 3.dp.toPx()
             val d = r * 0.7072f
@@ -152,18 +182,32 @@ private fun OkButton(modifier: Modifier) {
     val c = Remo.colors
     val actions = LocalActions.current
     var pressed by remember { mutableStateOf(false) }
-    val bg by animateColorAsState(if (pressed) c.accent else c.surface, tween(120), label = "ok")
+    val bg by animateColorAsState(if (pressed) c.accent else c.surface, tween(if (pressed) 60 else 240), label = "ok")
     val size = Remo.sizes.key(98.dp)
+    val spin by rememberNeonSpin(4000)
+    val breath by rememberBreath(2400)
+    val okGlow by androidx.compose.animation.core.animateFloatAsState(if (pressed) 1f else 0f, tween(if (pressed) 60 else 500), label = "okg")
+    val okScale by androidx.compose.animation.core.animateFloatAsState(
+        if (pressed) 0.94f else 1f,
+        if (pressed) tween(80) else androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 700f),
+        label = "oks",
+    )
     Box(
         modifier
             .size(size)
             .pressable("OK", onPressedChange = { pressed = it }) { actions.key(Keys.ENTER, Haptic.OK) }
+            .scale(okScale)
             .clip(CircleShape)
             .background(c.bg)
             .padding(5.dp)
+            .softShadow(CircleShape, 3.dp)
+            .then(if (c.dark) Modifier.neonGlow(c.accent, 18.dp, null, 0.35f + 0.2f * breath + 0.6f * okGlow) else Modifier)
             .clip(CircleShape)
-            .background(bg)
-            .border(1.5.dp, c.accent.copy(alpha = 0.45f), CircleShape),
+            .background(Brush.verticalGradient(listOf(androidx.compose.ui.graphics.lerp(bg, Color.White, if (pressed) 0.08f else if (c.dark) 0.04f else 0f), bg)))
+            .then(
+                if (c.dark) Modifier.neonRim(-spin, listOf(c.neonA, c.neonB, c.neonC, c.neonA), 2.dp, 0.9f)
+                else Modifier.border(1.5.dp, c.accent.copy(alpha = 0.45f), CircleShape),
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Text("OK", style = Remo.type.glyph.copy(fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = if (pressed) Color.White else c.accent)
@@ -193,7 +237,7 @@ private fun Rocker(
     val c = Remo.colors
     val shape = RoundedCornerShape(30.dp)
     Column(
-        Modifier.fillMaxSize().clip(shape).background(c.key).keyEdge(shape),
+        Modifier.fillMaxSize().softShadow(shape).clip(shape).background(c.key).keyEdge(shape),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         CommandKey(upKey, upIcon, Modifier.fillMaxWidth(), label = upLabel, minHeight = 60.dp, shape = RoundedCornerShape(0.dp), container = Color.Transparent, edge = false)

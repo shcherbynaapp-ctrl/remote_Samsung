@@ -39,15 +39,20 @@ data class RemoColors(
     /** Hairline that gives keys their edge (inset highlight in dark, outline in light). */
     val keyEdge: Color,
     val irLed: Color = Color(0xFFFF4D6D),
+    /** Neon trio for glows and animated rims (dark theme); light theme uses softer versions. */
+    val neonA: Color = Color(0xFF5B7CFF),
+    val neonB: Color = Color(0xFFB45CFF),
+    val neonC: Color = Color(0xFF2EE6FF),
 )
 
 val DarkColors = RemoColors(
     dark = true,
-    bg = Color(0xFF0D0E12), surface = Color(0xFF16181E), key = Color(0xFF1E2129), pressed = Color(0xFF2B2F3A),
-    line = Color(0x14FFFFFF), ink = Color(0xFFF3F4F8), muted = Color(0xFF8D93A4),
-    accent = Color(0xFF6585FF), accentContainer = Color(0x2E6585FF),
-    ok = Color(0xFF34D69C), error = Color(0xFFFF5D6C), warn = Color(0xFFFFB547),
-    keyboard = Color(0xFF1A1C22), keyEdge = Color(0x0DFFFFFF),
+    bg = Color(0xFF07080E), surface = Color(0xFF10121B), key = Color(0xFF161926), pressed = Color(0xFF232842),
+    line = Color(0x16FFFFFF), ink = Color(0xFFF3F5FF), muted = Color(0xFF8A91AB),
+    accent = Color(0xFF6B8BFF), accentContainer = Color(0x336B8BFF),
+    ok = Color(0xFF2EF2A8), error = Color(0xFFFF4D6D), warn = Color(0xFFFFC04D),
+    keyboard = Color(0xFF12141D), keyEdge = Color(0x12FFFFFF),
+    neonA = Color(0xFF6B8BFF), neonB = Color(0xFFC264FF), neonC = Color(0xFF33E8FF),
 )
 
 val LightColors = RemoColors(
@@ -57,6 +62,7 @@ val LightColors = RemoColors(
     accent = Color(0xFF2F5BFF), accentContainer = Color(0x1C2F5BFF),
     ok = Color(0xFF0C9F6C), error = Color(0xFFE3364A), warn = Color(0xFFB86E00),
     keyboard = Color(0xFFD9DCE4), keyEdge = Color(0x170A0E1E),
+    neonA = Color(0xFF2F5BFF), neonB = Color(0xFF8A3DFF), neonC = Color(0xFF00A8D6),
 )
 
 val Onest = FontFamily(
