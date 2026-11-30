@@ -11,8 +11,8 @@ adb shell am start -W -n app.remo.tv/.MainActivity
 n=0
 shot() { sleep "${2:-2}"; n=$((n+1)); adb exec-out screencap -p > "shots/$(printf %02d $n)-$1.png"; }
 alive() {
-  if ! adb shell pidof app.remo.tv > /dev/null; then
-    echo "App is not running after: $1"
+  if ! adb shell dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity" | grep -q app.remo.tv; then
+    echo "App is not in the foreground after: $1"
     adb logcat -d -b crash | tail -80
     exit 1
   fi
@@ -21,7 +21,7 @@ alive() {
 tap() {
   adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
   local b
-  b=$(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -E "(text|content-desc)=\"[^\"]*$1" | head -1 | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | grep -oE '[0-9]+')
+  b=$(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -E "(text|content-desc)=\"$1\"" | head -1 | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | grep -oE '[0-9]+')
   if [ -z "$b" ]; then echo "Not found on screen: $1"; return 1; fi
   set -- $b
   adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))

@@ -171,7 +171,6 @@ class RemoViewModel(application: Application) : AndroidViewModel(application) {
         }
         forward = false
         stack = stack.dropLast(1)
-        if (screen == Screen.SCAN && found.isEmpty()) scan()
         return true
     }
 
