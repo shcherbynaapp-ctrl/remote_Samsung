@@ -8,6 +8,15 @@ adb shell pm grant app.remo.tv android.permission.POST_NOTIFICATIONS || true
 adb logcat -c
 adb shell am start -W -n app.remo.tv/.MainActivity
 
+# Print screenshots into the log even when a step fails.
+dump_shots() {
+  for f in shots/*.png; do
+    [ -f "$f" ] || continue
+    echo "BEGIN-SHOT $(basename "${f%.png}")"; base64 -w0 "$f"; echo; echo "END-SHOT"
+  done
+}
+trap dump_shots EXIT
+
 n=0
 shot() { sleep "${2:-2}"; n=$((n+1)); adb exec-out screencap -p > "shots/$(printf %02d $n)-$1.png"; }
 alive() {
@@ -19,10 +28,11 @@ alive() {
 }
 # Tap the centre of the first node whose text or description contains $1.
 tap() {
-  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+  local d
+  d=$(adb shell uiautomator dump /sdcard/ui.xml 2>&1)
   local b
   b=$(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -E "(text|content-desc)=\"$1\"" | head -1 | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | grep -oE '[0-9]+')
-  if [ -z "$b" ]; then echo "Not found on screen: $1"; return 1; fi
+  if [ -z "$b" ]; then echo "Not found on screen: $1 (dump: $d)"; return 1; fi
   set -- $b
   adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
 }
@@ -44,8 +54,3 @@ adb shell input keyevent KEYCODE_BACK; shot ir-light; alive back
 tap "Цифры"; shot numbers; alive numbers
 adb logcat -d -b crash | tail -40
 echo "Smoke test passed"
-
-# Copies in the log too, for reviewers who cannot download artifacts.
-for f in shots/*.png; do
-  echo "BEGIN-SHOT $(basename "${f%.png}")"; base64 -w0 "$f"; echo; echo "END-SHOT"
-done
