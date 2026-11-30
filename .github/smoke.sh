@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
-# Install the debug APK, walk the first screens and fail if the app crashes.
+# Install the debug APK, walk through the screens and fail if the app crashes.
 set -u
 mkdir -p shots
 adb install -r Remo-debug.apk
+adb shell pm grant app.remo.tv android.permission.NEARBY_WIFI_DEVICES || true
+adb shell pm grant app.remo.tv android.permission.POST_NOTIFICATIONS || true
 adb logcat -c
 adb shell am start -W -n app.remo.tv/.MainActivity
-shot() { sleep 3; adb exec-out screencap -p > "shots/$1.png"; }
+
+n=0
+shot() { sleep "${2:-2}"; n=$((n+1)); adb exec-out screencap -p > "shots/$(printf %02d $n)-$1.png"; }
 alive() {
   if ! adb shell pidof app.remo.tv > /dev/null; then
     echo "App is not running after: $1"
@@ -13,19 +17,31 @@ alive() {
     exit 1
   fi
 }
-shot 01-onboarding-1; alive start
-adb shell input swipe 900 1200 150 1200 250; shot 02-onboarding-2; alive swipe1
-adb shell input swipe 900 1200 150 1200 250; shot 03-onboarding-3; alive swipe2
-# "Найти телевизор" button sits at the bottom of the screen.
-adb shell input tap 540 2200; sleep 2
-# Grant the runtime permission dialog if it shows up.
-adb shell input keyevent KEYCODE_TAB >/dev/null 2>&1
-adb shell pm grant app.remo.tv android.permission.NEARBY_WIFI_DEVICES || true
-shot 04-after-onboarding; alive onboarding
-sleep 8; shot 05-scan-result; alive scan
-adb shell cmd uimode night yes; sleep 2; shot 06-dark; alive dark
+# Tap the centre of the first node whose text or description contains $1.
+tap() {
+  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+  local b
+  b=$(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -E "(text|content-desc)=\"[^\"]*$1" | head -1 | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | grep -oE '[0-9]+')
+  if [ -z "$b" ]; then echo "Not found on screen: $1"; return 1; fi
+  set -- $b
+  adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+}
+
+shot onboarding-1 3; alive start
+tap "Далее"; shot onboarding-2; alive next1
+tap "Далее"; shot onboarding-3; alive next2
+tap "Найти телевизор"; shot scan 3; alive scan
+sleep 8; shot scan-result; alive scan-result
+adb shell input keyevent KEYCODE_BACK; sleep 1
+tap "ИК-пульт этого телефона" || tap "Использовать ИК"; shot ir; alive ir
+tap "Громкость плюс"; shot ir-key 0; alive ir-key
+tap "Настройки"; shot settings; alive settings
+tap "Тёмная"; shot settings-dark; alive dark
+adb shell input keyevent KEYCODE_BACK; shot ir-dark; alive back
+tap "Цифры"; shot numbers; alive numbers
 adb logcat -d -b crash | tail -40
 echo "Smoke test passed"
+
 # Copies in the log too, for reviewers who cannot download artifacts.
 for f in shots/*.png; do
   echo "BEGIN-SHOT $(basename "${f%.png}")"; base64 -w0 "$f"; echo; echo "END-SHOT"
