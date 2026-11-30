@@ -37,9 +37,19 @@ tap() {
   adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
 }
 
+# Tap $1, scrolling down a few times if it is below the fold.
+tap_scroll() {
+  for i in 1 2 3 4 5; do
+    tap "$1" >/dev/null && return 0
+    adb shell input swipe 540 1500 540 700 300; sleep 1
+  done
+  echo "Not found after scrolling: $1"; return 1
+}
+
 shot language 3; alive start
-tap "Українська"; shot language-uk 1; alive lang-uk
-tap "Русский"; shot language-ru 1; alive lang-ru
+tap "Español"; shot language-es 1; alive lang-es
+tap_scroll "Українська"; shot language-uk 1; alive lang-uk
+tap_scroll "Русский"; shot language-ru 1; alive lang-ru
 tap "Продолжить"; shot onboarding-1 2; alive onboarding
 tap "Далее"; shot onboarding-2; alive next1
 tap "Далее"; shot onboarding-3; alive next2
