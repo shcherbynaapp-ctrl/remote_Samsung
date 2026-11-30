@@ -179,7 +179,7 @@ fun RemoRoot(vm: RemoViewModel, finish: () -> Unit) {
         AndroidSettings.Global.getFloat(context.contentResolver, AndroidSettings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }
 
-    CompositionLocalProvider(LocalActions provides actions, LocalWifiOn provides vm.wifiOn, LocalReduceMotion provides reduceMotion) {
+    CompositionLocalProvider(LocalActions provides actions, LocalWifiOn provides vm.wifiOn, LocalReduceMotion provides reduceMotion, app.remo.tv.ui.components.LocalOpenCast provides { vm.go(Screen.CAST) }) {
         val c = Remo.colors
         Box(Modifier.fillMaxSize().background(c.bg)) {
             NeonBackdrop(Modifier.fillMaxSize())
@@ -230,6 +230,26 @@ private fun ScreenContent(
     val toScan = { vm.go(Screen.SCAN) }
     val toSettings = { vm.go(Screen.SETTINGS) }
     when (screen) {
+        Screen.CAST -> app.remo.tv.ui.screens.CastScreen(vm, link, onBack = { vm.back() }, onDiscover = { vm.go(Screen.DISCOVER) })
+        Screen.DISCOVER -> app.remo.tv.ui.screens.DiscoverScreen(
+            settings,
+            onBack = { vm.back() },
+            onOpen = { art ->
+                when (art) {
+                    app.remo.tv.ui.screens.Art.REMOTE -> vm.tab(if (link.isIr) Screen.IR else Screen.REMOTE)
+                    app.remo.tv.ui.screens.Art.TOUCH -> vm.tab(Screen.TOUCH)
+                    app.remo.tv.ui.screens.Art.TEXT -> vm.go(Screen.KBD)
+                    app.remo.tv.ui.screens.Art.APPS -> vm.tab(Screen.APPS)
+                    app.remo.tv.ui.screens.Art.CAST -> vm.go(Screen.CAST)
+                    app.remo.tv.ui.screens.Art.LANG -> vm.go(Screen.LANGUAGE)
+                    else -> Unit
+                }
+            },
+            onResetTips = {
+                vm.updateSettings { it.copy(dismissedTips = emptySet(), tipsEnabled = true) }
+                vm.showToast(app.remo.tv.util.tr("Подсказки снова включены"))
+            },
+        )
         Screen.LANGUAGE -> LanguageScreen(
             current = settings.language ?: app.remo.tv.util.I18n.code,
             onBack = if (vm.stack.size > 1) ({ app.remo.tv.util.I18n.set(settings.language ?: app.remo.tv.util.I18n.code); vm.back(); Unit }) else null,

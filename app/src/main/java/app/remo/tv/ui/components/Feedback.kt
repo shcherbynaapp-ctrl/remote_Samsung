@@ -21,3 +21,6 @@ val LocalActions = staticCompositionLocalOf<RemoteActions> { NoopActions }
 
 /** Phone's Wi‑Fi state, so screens can say "no Wi‑Fi" instead of "TV is off". */
 val LocalWifiOn = staticCompositionLocalOf { true }
+
+/** Opens the cast screen from the device header; null hides the button. */
+val LocalOpenCast = staticCompositionLocalOf<(() -> Unit)?> { null }

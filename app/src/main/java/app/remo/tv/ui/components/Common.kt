@@ -145,6 +145,7 @@ fun DeviceHeader(
             }
             Icon(RemoIcons.ChevronDown, null, Modifier.size(18.dp), tint = c.muted)
         }
+        LocalOpenCast.current?.let { open -> IconButton44(RemoIcons.Cast, tr("Трансляция"), onClick = open) }
         IconButton44(RemoIcons.Gear, tr("Настройки"), onClick = onSettings)
         PowerKey(pulse = powerPulse)
     }

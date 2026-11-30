@@ -83,6 +83,7 @@ fun SettingsScreen(
     val set: ((Settings) -> Settings) -> Unit = { vm.updateSettings(it) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(top = 4.dp, bottom = 14.dp)) {
         TopBar(tr("Настройки"), onBack)
+        DiscoverBanner(Modifier.padding(top = 4.dp, bottom = 4.dp)) { vm.go(app.remo.tv.Screen.DISCOVER) }
 
         Caption(tr("Внешний вид"))
         Group {

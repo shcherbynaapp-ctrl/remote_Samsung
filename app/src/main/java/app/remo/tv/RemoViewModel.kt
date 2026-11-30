@@ -30,7 +30,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class Screen { LANGUAGE, ONBOARDING, SCAN, PAIR, REMOTE, TOUCH, NUM, KBD, APPS, IR, SETTINGS, ERROR }
+enum class Screen { LANGUAGE, ONBOARDING, SCAN, PAIR, REMOTE, TOUCH, NUM, KBD, APPS, IR, SETTINGS, ERROR, CAST, DISCOVER }
 
 enum class ErrorKind { WIFI, NONE, DENIED, LOST }
 
