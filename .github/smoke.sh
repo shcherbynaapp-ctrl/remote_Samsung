@@ -41,7 +41,9 @@ tap() {
 tap_scroll() {
   for i in 1 2 3 4 5; do
     tap "$1" >/dev/null && return 0
-    adb shell input swipe 540 1500 540 700 300; sleep 1
+    local wh; wh=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1)
+    local W=${wh%x*} H=${wh#*x}
+    adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/3)) 300; sleep 1
   done
   echo "Not found after scrolling: $1"; return 1
 }
