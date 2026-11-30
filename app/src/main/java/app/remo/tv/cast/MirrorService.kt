@@ -125,7 +125,7 @@ class MirrorService : Service() {
         var csd = ByteArray(0)
         var t0 = -1L
         while (!stopping) {
-            val idx = runCatching { enc.dequeueOutputBuffer(info, 20_000) }.getOrElse { break }
+            val idx = try { enc.dequeueOutputBuffer(info, 20_000) } catch (_: Exception) { break }
             if (idx < 0) continue
             val buf = enc.getOutputBuffer(idx)
             if (buf != null && info.size > 0) {
