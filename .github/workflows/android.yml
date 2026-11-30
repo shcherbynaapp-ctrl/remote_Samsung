@@ -25,6 +25,9 @@ jobs:
           java-version: "17"
 
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          # PR branches may write the cache too, fewer downloads from Maven Central (429s).
+          cache-read-only: false
 
       - name: Unit tests
         run: ./gradlew --no-daemon testDebugUnitTest

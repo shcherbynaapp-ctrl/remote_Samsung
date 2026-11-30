@@ -32,7 +32,7 @@ enum class ErrorKind { WIFI, NONE, DENIED, LOST }
 
 enum class PinState { ENTER, CHECKING, OK, FAILED }
 
-val IR_DEVICE = TvDevice(id = "ir", name = "ИК-пульт телефона", ip = "", protocol = Protocol.IR)
+val IR_DEVICE = TvDevice(id = "ir", name = "ИК-пульт", ip = "", protocol = Protocol.IR)
 
 class RemoViewModel(application: Application) : AndroidViewModel(application) {
     private val remo = application as RemoApp
