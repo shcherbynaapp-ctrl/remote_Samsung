@@ -13,6 +13,8 @@ enum class Protocol(val badge: String) {
 
     /** Phone's infrared blaster, Samsung32 codes. */
     IR("ИК");
+
+    val label: String get() = app.remo.tv.util.tr(badge)
 }
 
 data class TvDevice(
@@ -44,13 +46,18 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 enum class HapticLevel { OFF, LIGHT, STRONG }
 
-enum class IrCodeSet(val title: String) {
+enum class IrCodeSet(private val titleRu: String) {
     SAMSUNG32("Samsung32 · E0E0"),
     SAMSUNG32_REPEAT("Samsung32 · E0E0, повтор ×2"),
+    ;
+
+    val title: String get() = app.remo.tv.util.tr(titleRu)
 }
 
 data class Settings(
     val onboardingDone: Boolean = false,
+    /** UI language code; null until the user picks one on first launch. */
+    val language: String? = null,
     val theme: ThemeMode = ThemeMode.DARK,
     val bigButtons: Boolean = false,
     val leftHanded: Boolean = false,

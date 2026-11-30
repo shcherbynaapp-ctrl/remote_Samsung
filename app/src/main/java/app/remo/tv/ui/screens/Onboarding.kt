@@ -1,5 +1,7 @@
 package app.remo.tv.ui.screens
 
+import app.remo.tv.util.tr
+
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -68,10 +70,10 @@ import androidx.compose.foundation.clickable
 
 private data class Slide(val title: String, val text: String)
 
-private val slides = listOf(
-    Slide("Телефон стал пультом", "Управляйте любым телевизором Samsung с 2010 года по Wi‑Fi или через ИК-порт телефона."),
-    Slide("Три способа связи", "Приложение само выберет подходящий для вашей модели."),
-    Slide("Одно разрешение", "Только чтобы найти телевизор. Мы ничего не отправляем в интернет."),
+private val slides get() = listOf(
+    Slide(tr("Телефон стал пультом"), tr("Управляйте любым телевизором Samsung с 2010 года по Wi‑Fi или через ИК-порт телефона.")),
+    Slide(tr("Три способа связи"), tr("Приложение само выберет подходящий для вашей модели.")),
+    Slide(tr("Одно разрешение"), tr("Только чтобы найти телевизор. Мы ничего не отправляем в интернет.")),
 )
 
 @Composable
@@ -93,7 +95,7 @@ fun OnboardingScreen(onDone: (notifications: Boolean) -> Unit) {
 
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp).padding(top = 4.dp, bottom = 14.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextLink("Пропустить") { onDone(false) }
+            TextLink(tr("Пропустить")) { onDone(false) }
         }
         HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { page ->
             Column(Modifier.fillMaxSize()) {
@@ -109,7 +111,7 @@ fun OnboardingScreen(onDone: (notifications: Boolean) -> Unit) {
                 ScreenSub(slides[page].text, align = TextAlign.Center)
             }
         }
-        PrimaryButton(if (pager.currentPage < slides.lastIndex) "Далее" else "Найти телевизор") {
+        PrimaryButton(if (pager.currentPage < slides.lastIndex) tr("Далее") else tr("Найти телевизор")) {
             if (pager.currentPage < slides.lastIndex) scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } else finish()
         }
     }
@@ -155,9 +157,9 @@ fun ModeRow(icon: ImageVector, bg: Color, fg: Color, title: String, text: String
 private fun ModesArt() {
     val c = Remo.colors
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        ModeRow(RemoIcons.Wifi, c.accentContainer, c.accent, "Wi‑Fi · Tizen, 2016 и новее", "Мгновенно. Один раз подтвердите на ТВ.")
-        ModeRow(RemoIcons.Wifi, c.warn.copy(alpha = 0.18f), c.warn, "Wi‑Fi · Smart TV 2010–2015", "Серии C–F сразу, H и J по PIN-коду с экрана.")
-        ModeRow(RemoIcons.Ir, c.irLed.copy(alpha = 0.16f), c.irLed, "ИК-порт телефона", "Без сети, если в телефоне есть ИК-передатчик.")
+        ModeRow(RemoIcons.Wifi, c.accentContainer, c.accent, tr("Wi‑Fi · Tizen, 2016 и новее"), tr("Мгновенно. Один раз подтвердите на ТВ."))
+        ModeRow(RemoIcons.Wifi, c.warn.copy(alpha = 0.18f), c.warn, "Wi‑Fi · Smart TV 2010–2015", tr("Серии C–F сразу, H и J по PIN-коду с экрана."))
+        ModeRow(RemoIcons.Ir, c.irLed.copy(alpha = 0.16f), c.irLed, tr("ИК-порт телефона"), tr("Без сети, если в телефоне есть ИК-передатчик."))
     }
 }
 
@@ -169,10 +171,10 @@ private fun PermissionArt(notif: Boolean, onToggle: () -> Unit) {
             Icon(RemoIcons.Shield, null, Modifier.size(64.dp), tint = c.accent)
         }
         Spacer(Modifier.height(10.dp))
-        ModeRow(RemoIcons.Wifi, c.accentContainer, c.accent, "Устройства поблизости", "Найти телевизор в вашей сети. Обязательно.", trailing = {
+        ModeRow(RemoIcons.Wifi, c.accentContainer, c.accent, tr("Устройства поблизости"), tr("Найти телевизор в вашей сети. Обязательно."), trailing = {
             Icon(RemoIcons.Check, null, Modifier.size(22.dp), tint = c.ink)
         })
-        ModeRow(RemoIcons.Bell, c.pressed, c.ink, "Уведомления", "Мини-пульт в шторке. По желанию.", trailing = { RemoSwitch(notif) }, onClick = onToggle)
+        ModeRow(RemoIcons.Bell, c.pressed, c.ink, tr("Уведомления"), tr("Мини-пульт в шторке. По желанию."), trailing = { RemoSwitch(notif) }, onClick = onToggle)
     }
 }
 

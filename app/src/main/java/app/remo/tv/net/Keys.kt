@@ -53,7 +53,7 @@ object Keys {
         for (d in 0..9) put(digit(d), d.toString())
     }
 
-    fun label(key: String): String = labels[key] ?: key
+    fun label(key: String): String = app.remo.tv.util.tr(labels[key] ?: key)
 
     /** Keys that repeat while held (every 120 ms after a 420 ms delay). */
     val repeating = setOf(UP, DOWN, LEFT, RIGHT, VOLUP, VOLDOWN, CHUP, CHDOWN)

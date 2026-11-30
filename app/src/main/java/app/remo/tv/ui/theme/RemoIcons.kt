@@ -94,6 +94,7 @@ object RemoIcons {
     val Close = icon("x", s("M6 6l12 12M18 6L6 18"))
     val Lock = icon("lock", s(rr(5f, 10.5f, 14f, 10f, 2.5f)), s("M8 10.5V7a4 4 0 0 1 8 0v3.5"))
     val Refresh = icon("refresh", s("M20 11.5a8 8 0 1 1-2.4-5.7"), s("M20 4v5h-5"))
+    val Globe = icon("globe", s(c(12f, 12f, 9f)), s("M3 12h18M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"))
     val Info = icon("info", s(c(12f, 12f, 9f)), s("M12 11v5.5M12 7.8h.01"))
     val Channels = icon("list", s("M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"))
     val Guide = icon("guide", s(rr(3f, 4.5f, 18f, 15f, 2.5f)), s("M3 9.5h18M9 9.5v10"))

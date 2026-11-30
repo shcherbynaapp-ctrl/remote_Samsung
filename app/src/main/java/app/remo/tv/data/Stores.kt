@@ -82,6 +82,7 @@ class SettingsStore(context: Context) {
         val d = Settings()
         return Settings(
             onboardingDone = prefs.getBoolean("onboardingDone", d.onboardingDone),
+            language = prefs.getString("language", null),
             theme = enumOr(prefs.getString("theme_v2", null), d.theme),
             bigButtons = prefs.getBoolean("bigButtons", d.bigButtons),
             leftHanded = prefs.getBoolean("leftHanded", d.leftHanded),
@@ -107,6 +108,7 @@ class SettingsStore(context: Context) {
     private fun save(s: Settings) {
         prefs.edit()
             .putBoolean("onboardingDone", s.onboardingDone)
+            .putString("language", s.language)
             .putString("theme_v2", s.theme.name)
             .putBoolean("bigButtons", s.bigButtons)
             .putBoolean("leftHanded", s.leftHanded)

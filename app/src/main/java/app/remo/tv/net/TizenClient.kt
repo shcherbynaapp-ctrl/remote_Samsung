@@ -1,5 +1,7 @@
 package app.remo.tv.net
 
+import app.remo.tv.util.tr
+
 import android.util.Base64
 import okhttp3.Request
 import okhttp3.Response
@@ -55,7 +57,7 @@ class TizenClient(
             override fun onMessage(webSocket: WebSocket, text: String) = handle(text)
 
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-                if (!closed.get()) listener(TvEvent.Disconnected("WebSocket закрыт: $code $reason".trim()))
+                if (!closed.get()) listener(TvEvent.Disconnected(tr("WebSocket закрыт: {0} {1}", code, reason).trim()))
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {

@@ -1,5 +1,7 @@
 package app.remo.tv
 
+import app.remo.tv.util.tr
+
 import android.app.Application
 import android.content.Context
 import android.net.ConnectivityManager
@@ -28,7 +30,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class Screen { ONBOARDING, SCAN, PAIR, REMOTE, TOUCH, NUM, KBD, APPS, IR, SETTINGS, ERROR }
+enum class Screen { LANGUAGE, ONBOARDING, SCAN, PAIR, REMOTE, TOUCH, NUM, KBD, APPS, IR, SETTINGS, ERROR }
 
 enum class ErrorKind { WIFI, NONE, DENIED, LOST }
 
@@ -36,7 +38,7 @@ enum class PinState { ENTER, CHECKING, OK, FAILED }
 
 enum class TouchMode { ARROWS, CURSOR }
 
-val IR_DEVICE = TvDevice(id = "ir", name = "ИК-пульт", ip = "", protocol = Protocol.IR)
+val IR_DEVICE get() = TvDevice(id = "ir", name = tr("ИК-пульт"), ip = "", protocol = Protocol.IR)
 
 class RemoViewModel(application: Application) : AndroidViewModel(application) {
     private val remo = application as RemoApp
@@ -140,7 +142,7 @@ class RemoViewModel(application: Application) : AndroidViewModel(application) {
             remo.connection.events.collect { ev ->
                 when (ev) {
                     is TvEvent.ImeStart -> {
-                        imeContext = "ТВ ждёт текст"
+                        imeContext = tr("ТВ ждёт текст")
                         if (screen in setOf(Screen.REMOTE, Screen.TOUCH, Screen.NUM, Screen.APPS)) go(Screen.KBD)
                     }
                     TvEvent.ImeEnd -> imeContext = null
@@ -150,8 +152,19 @@ class RemoViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Picks the UI language. On first launch continues to onboarding / the remote; from Settings goes back. */
+    fun chooseLanguage(code: String, fromSettings: Boolean) {
+        app.remo.tv.util.I18n.set(code)
+        remo.settings.update { it.copy(language = code) }
+        if (fromSettings) back() else reset(initialScreen())
+    }
+
+    /** Live preview while the user taps languages on the picker. */
+    fun previewLanguage(code: String) { app.remo.tv.util.I18n.set(code) }
+
     private fun initialScreen(): Screen {
         val s = (getApplication<Application>() as RemoApp).settings.value
+        if (s.language == null) return Screen.LANGUAGE
         if (!s.onboardingDone) return Screen.ONBOARDING
         if (s.lastDeviceId == IR_DEVICE.id) return Screen.IR
         return if ((getApplication<Application>() as RemoApp).devices.get(s.lastDeviceId) != null) Screen.REMOTE else Screen.SCAN
@@ -164,12 +177,12 @@ class RemoViewModel(application: Application) : AndroidViewModel(application) {
         if (screen == Screen.PAIR) {
             when (state) {
                 LinkState.CONNECTED -> {
-                    val name = linkFlow.value.device?.name ?: "Телевизор"
+                    val name = linkFlow.value.device?.name ?: tr("Телевизор")
                     pinState = PinState.OK
                     viewModelScope.launch {
                         delay(500)
                         reset(Screen.REMOTE)
-                        showToast("$name подключён")
+                        showToast(tr("{0} подключён", name))
                     }
                 }
                 LinkState.DENIED -> showError(ErrorKind.DENIED, linkFlow.value.detail ?: "ms.channel.unauthorized")
@@ -243,7 +256,7 @@ class RemoViewModel(application: Application) : AndroidViewModel(application) {
     fun scan() {
         if (!isWifiConnected()) {
             found.clear()
-            showError(ErrorKind.WIFI, "NetworkCapabilities: TRANSPORT_WIFI отсутствует")
+            showError(ErrorKind.WIFI, tr("NetworkCapabilities: TRANSPORT_WIFI отсутствует"))
             return
         }
         scanJob?.cancel()
@@ -257,7 +270,7 @@ class RemoViewModel(application: Application) : AndroidViewModel(application) {
             delay(1500) // let late probes land
             scanning = false
             if (found.isEmpty() && screen == Screen.SCAN) {
-                showError(ErrorKind.NONE, "SSDP M-SEARCH: 0 ответов за 8 с")
+                showError(ErrorKind.NONE, tr("SSDP M-SEARCH: 0 ответов за 8 с"))
             }
         }
     }
@@ -281,12 +294,12 @@ class RemoViewModel(application: Application) : AndroidViewModel(application) {
 
     fun addManualIp(ip: String) {
         val clean = ip.trim()
-        if (!Regex("^\\d{1,3}(\\.\\d{1,3}){3}$").matches(clean)) { showToast("Неверный IP-адрес"); return }
+        if (!Regex("^\\d{1,3}(\\.\\d{1,3}){3}$").matches(clean)) { showToast(tr("Неверный IP-адрес")); return }
         viewModelScope.launch {
-            showToast("Проверяем $clean…")
+            showToast(tr("Проверяем {0}…", clean))
             val d = remo.discovery.probe(clean)
             if (d == null) {
-                showError(ErrorKind.NONE, "Нет ответа от $clean на портах 8001, 8002, 55000")
+                showError(ErrorKind.NONE, tr("Нет ответа от {0} на портах 8001, 8002, 55000", clean))
             } else {
                 addFound(d)
                 pick(found.firstOrNull { it.ip == clean } ?: d)
@@ -310,14 +323,14 @@ class RemoViewModel(application: Application) : AndroidViewModel(application) {
     fun forget(d: TvDevice) {
         remo.devices.remove(d.id)
         if (linkFlow.value.device?.id == d.id) remo.connection.disconnect()
-        showToast("${d.name} удалён")
+        showToast(tr("{0} удалён", d.name))
     }
 
     // ---- pairing ----
     fun resendPairing() {
         approvalStartedAt = System.currentTimeMillis()
         remo.connection.retryNow()
-        showToast("Запрос отправлен на ТВ")
+        showToast(tr("Запрос отправлен на ТВ"))
     }
 
     private fun startPinPage() {
@@ -338,9 +351,9 @@ class RemoViewModel(application: Application) : AndroidViewModel(application) {
 
     fun pastePin(clip: String?) {
         val digits = clip?.filter { it.isDigit() }?.take(4).orEmpty()
-        if (digits.isEmpty()) { showToast("В буфере нет цифр"); return }
+        if (digits.isEmpty()) { showToast(tr("В буфере нет цифр")); return }
         pin = digits
-        if (pin.length == 4) submitPin() else showToast("Вставлено из буфера")
+        if (pin.length == 4) submitPin() else showToast(tr("Вставлено из буфера"))
     }
 
     private fun submitPin() {
@@ -350,7 +363,7 @@ class RemoViewModel(application: Application) : AndroidViewModel(application) {
             val result = withContext(Dispatchers.IO) { runCatching { EncryptedPairing(ip).pair(pin) } }
             val e = result.exceptionOrNull()
             pinState = PinState.FAILED
-            pinMessage = e?.message ?: "Не удалось проверить PIN"
+            pinMessage = e?.message ?: tr("Не удалось проверить PIN")
             withContext(Dispatchers.IO) { EncryptedPairing(ip).hidePin() }
         }
     }
@@ -373,20 +386,20 @@ class RemoViewModel(application: Application) : AndroidViewModel(application) {
         if (repeat) return ok
         if (!ok) {
             when {
-                l.isIr && !irAvailable -> showToast("Нет ИК-передатчика")
-                l.isIr -> showToast("Нет ИК-кода", key)
-                l.device == null -> showToast("ТВ не выбран")
-                !wifiOn -> showToast("Wi‑Fi на телефоне выключен")
-                l.state == LinkState.TV_OFF && key == Keys.POWER -> showToast("Нужен Wi‑Fi MAC для включения")
-                l.state == LinkState.TV_OFF -> showToast("ТВ выключен")
-                else -> showToast("Нет связи с ТВ")
+                l.isIr && !irAvailable -> showToast(tr("Нет ИК-передатчика"))
+                l.isIr -> showToast(tr("Нет ИК-кода"), key)
+                l.device == null -> showToast(tr("ТВ не выбран"))
+                !wifiOn -> showToast(tr("Wi‑Fi на телефоне выключен"))
+                l.state == LinkState.TV_OFF && key == Keys.POWER -> showToast(tr("Нужен Wi‑Fi MAC для включения"))
+                l.state == LinkState.TV_OFF -> showToast(tr("ТВ выключен"))
+                else -> showToast(tr("Нет связи с ТВ"))
             }
             return false
         }
         val code = if (l.isIr) "IR $key" else key
         when (key) {
-            Keys.MUTE -> { muted = !muted; showToast(if (muted) "Звук выключен" else "Звук включён", code) }
-            Keys.POWER -> showToast(if (l.state == LinkState.CONNECTED || l.isIr) "Питание" else "Сигнал Wake-on-LAN отправлен", code)
+            Keys.MUTE -> { muted = !muted; showToast(if (muted) tr("Звук выключен") else tr("Звук включён"), code) }
+            Keys.POWER -> showToast(if (l.state == LinkState.CONNECTED || l.isIr) tr("Питание") else tr("Сигнал Wake-on-LAN отправлен"), code)
             else -> showToast(Keys.label(key), code)
         }
         return true
@@ -398,7 +411,7 @@ class RemoViewModel(application: Application) : AndroidViewModel(application) {
     fun moveCursor(dx: Int, dy: Int) = remo.connection.moveCursor(dx, dy)
     fun leftClick(): Boolean {
         val ok = remo.connection.leftClick()
-        if (!ok) showToast("Нет связи с ТВ")
+        if (!ok) showToast(tr("Нет связи с ТВ"))
         return ok
     }
 
@@ -422,13 +435,13 @@ class RemoViewModel(application: Application) : AndroidViewModel(application) {
         val ok = remo.connection.sendText(t)
         if (ok) {
             remo.settings.update { s -> s.copy(recentTexts = (listOf(t) + s.recentTexts.filterNot { it == t }).take(5)) }
-            showToast("Отправлено на ТВ", "SendInputString")
-        } else showToast("Нет связи с ТВ")
+            showToast(tr("Отправлено на ТВ"), "SendInputString")
+        } else showToast(tr("Нет связи с ТВ"))
         return ok
     }
 
     fun launchApp(app: TvApp) {
-        if (remo.connection.launchApp(app)) showToast("Запуск: ${app.name}") else showToast("Нет связи с ТВ")
+        if (remo.connection.launchApp(app)) showToast(tr("Запуск: {0}", app.name)) else showToast(tr("Нет связи с ТВ"))
     }
 
     fun togglePin(app: TvApp) {
@@ -436,13 +449,13 @@ class RemoViewModel(application: Application) : AndroidViewModel(application) {
             val p = if (app.id in s.pinnedApps) s.pinnedApps - app.id else s.pinnedApps + app.id
             s.copy(pinnedApps = p)
         }
-        showToast(if (app.id in settings.pinnedApps) "Закреплено: ${app.name}" else "Откреплено: ${app.name}")
+        showToast(if (app.id in settings.pinnedApps) tr("Закреплено: {0}", app.name) else tr("Откреплено: {0}", app.name))
     }
 
     fun selectSource(key: String) {
         if (sendKey(key, repeat = false)) {
             source = key
-            showToast("Источник переключён", key)
+            showToast(tr("Источник переключён"), key)
         }
     }
 

@@ -1,5 +1,7 @@
 package app.remo.tv.ui.screens
 
+import app.remo.tv.util.tr
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -91,12 +93,12 @@ fun ScanScreen(vm: RemoViewModel, onBack: (() -> Unit)?) {
     val c = Remo.colors
     var askIp by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(top = 4.dp, bottom = 14.dp)) {
-        TopBar("Подключение", onBack, action = { IconButton44(RemoIcons.Refresh, "Искать снова") { vm.scan() } })
-        ScreenTitle("Выберите телевизор")
+        TopBar(tr("Подключение"), onBack, action = { IconButton44(RemoIcons.Refresh, tr("Искать снова")) { vm.scan() } })
+        ScreenTitle(tr("Выберите телевизор"))
         Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             StatusDot(if (vm.scanning) DotKind.WARN else DotKind.OK)
             Text(
-                if (vm.scanning) "Ищем в сети Wi‑Fi · найдено ${vm.found.size}" else "Сеть Wi‑Fi · найдено ${vm.found.size}",
+                if (vm.scanning) tr("Ищем в сети Wi‑Fi · найдено {0}", vm.found.size) else tr("Сеть Wi‑Fi · найдено {0}", vm.found.size),
                 style = Remo.type.body, color = c.muted,
             )
         }
@@ -113,15 +115,15 @@ fun ScanScreen(vm: RemoViewModel, onBack: (() -> Unit)?) {
                 }
             }
         }
-        Caption("Другие способы")
+        Caption(tr("Другие способы"))
         Group {
-            GroupRow("Ввести IP-адрес", "Если ТВ в другой подсети", leading = { IconTile(RemoIcons.Edit, 36.dp, 18.dp, radius = 12.dp) }, trailing = {
+            GroupRow(tr("Ввести IP-адрес"), tr("Если ТВ в другой подсети"), leading = { IconTile(RemoIcons.Edit, 36.dp, 18.dp, radius = 12.dp) }, trailing = {
                 Icon(RemoIcons.ChevronRight, null, Modifier.size(18.dp), tint = c.muted)
             }) { askIp = true }
             GroupDivider()
             GroupRow(
-                "ИК-пульт этого телефона",
-                if (vm.irAvailable) "ИК-передатчик найден" else "В этом телефоне нет ИК-передатчика",
+                tr("ИК-пульт этого телефона"),
+                if (vm.irAvailable) tr("ИК-передатчик найден") else tr("В этом телефоне нет ИК-передатчика"),
                 leading = { IconTile(RemoIcons.Ir, 36.dp, 18.dp, tint = c.irLed, radius = 12.dp) },
                 trailing = { Icon(RemoIcons.ChevronRight, null, Modifier.size(18.dp), tint = c.muted) },
             ) { vm.useIr() }
@@ -135,16 +137,16 @@ fun IpDialog(onDismiss: () -> Unit, onOk: (String) -> Unit) {
     var ip by remember { mutableStateOf("192.168.") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("IP-адрес телевизора", style = Remo.type.title) },
+        title = { Text(tr("IP-адрес телевизора"), style = Remo.type.title) },
         text = {
             Column {
-                Text("Найдите его на ТВ: Настройки → Общие → Сеть → Состояние сети.", style = Remo.type.small, color = Remo.colors.muted)
+                Text(tr("Найдите его на ТВ: Настройки → Общие → Сеть → Состояние сети."), style = Remo.type.small, color = Remo.colors.muted)
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(ip, { ip = it }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
             }
         },
-        confirmButton = { TextButton({ onOk(ip) }) { Text("Подключить") } },
-        dismissButton = { TextButton(onDismiss) { Text("Отмена") } },
+        confirmButton = { TextButton({ onOk(ip) }) { Text(tr("Подключить")) } },
+        dismissButton = { TextButton(onDismiss) { Text(tr("Отмена")) } },
         containerColor = Remo.colors.surface,
     )
 }
@@ -178,7 +180,7 @@ private fun Radar(found: Int, active: Boolean) {
 
 @Composable
 fun PairScreen(vm: RemoViewModel, link: Link, onBack: () -> Unit, onUseIr: () -> Unit) {
-    val name = link.device?.name ?: "Телевизор"
+    val name = link.device?.name ?: tr("Телевизор")
     if (link.state == LinkState.NEEDS_PIN || (link.device?.protocol == Protocol.ENCRYPTED && vm.pinState != PinState.ENTER)) {
         PinPair(vm, name, link.device?.model.orEmpty(), onBack, onUseIr)
     } else {
@@ -202,12 +204,12 @@ private fun ConfirmPair(vm: RemoViewModel, name: String, link: Link, onBack: () 
         Box(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp), contentAlignment = Alignment.Center) {
             TvPromptArt(Modifier.widthIn(max = 290.dp).fillMaxWidth())
         }
-        ScreenTitle("Подтвердите на телевизоре")
+        ScreenTitle(tr("Подтвердите на телевизоре"))
         ScreenSub(
             when (link.state) {
-                LinkState.CONNECTING -> "Подключаемся к телевизору…"
-                LinkState.RECONNECTING -> "Телевизор не ответил, пробуем снова (попытка ${link.attempt} из 5)."
-                else -> "Возьмите обычный пульт и выберите «Разрешить». Телефон запомнится, больше спрашивать не будем."
+                LinkState.CONNECTING -> tr("Подключаемся к телевизору…")
+                LinkState.RECONNECTING -> tr("Телевизор не ответил, пробуем снова (попытка {0} из 5).", link.attempt)
+                else -> tr("Возьмите обычный пульт и выберите «Разрешить». Телефон запомнится, больше спрашивать не будем.")
             },
         )
         Row(Modifier.padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -219,16 +221,16 @@ private fun ConfirmPair(vm: RemoViewModel, name: String, link: Link, onBack: () 
                 drawArc(c.accent, -90f, 360f * left / 30f, false, Offset(inset, inset), sz, style = st)
             }
             Text(
-                if (left > 0) "Ждём ответа ещё $left с" else "Время вышло, отправьте запрос снова",
+                if (left > 0) tr("Ждём ответа ещё {0} с", left) else tr("Время вышло, отправьте запрос снова"),
                 style = Remo.type.body.copy(fontSize = 14.sp), color = c.muted,
             )
         }
         Spacer(Modifier.height(16.dp))
-        PrimaryButton("Я нажал «Разрешить»", icon = RemoIcons.Check) {
+        PrimaryButton(tr("Я нажал «Разрешить»"), icon = RemoIcons.Check) {
             if (link.state == LinkState.CONNECTED) vm.reset(app.remo.tv.Screen.REMOTE) else vm.resendPairing()
         }
         Spacer(Modifier.height(10.dp))
-        SecondaryButton("Отправить запрос снова") { vm.resendPairing() }
+        SecondaryButton(tr("Отправить запрос снова")) { vm.resendPairing() }
     }
 }
 
@@ -243,8 +245,8 @@ private fun PinPair(vm: RemoViewModel, name: String, model: String, onBack: () -
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp).padding(top = 4.dp, bottom = 14.dp)) {
         TopBar(name, onBack)
-        ScreenTitle("Введите PIN с экрана ТВ")
-        ScreenSub("Телевизор ${model.ifBlank { "" }} показывает 4 цифры. Связь с моделями 2014–2015 годов шифруется.".replace("  ", " "))
+        ScreenTitle(tr("Введите PIN с экрана ТВ"))
+        ScreenSub(tr("Телевизор {0} показывает 4 цифры. Связь с моделями 2014–2015 годов шифруется.", model).replace("  ", " "))
         val ok = vm.pinState == PinState.OK
         Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
             for (i in 0 until 4) {
@@ -267,10 +269,10 @@ private fun PinPair(vm: RemoViewModel, name: String, model: String, onBack: () -
         }
         Text(
             when (vm.pinState) {
-                PinState.ENTER -> "Введите 4 цифры, которые видите на ТВ"
-                PinState.CHECKING -> "Проверяем PIN…"
-                PinState.OK -> "Готово, подключаемся…"
-                PinState.FAILED -> vm.pinMessage ?: "Не удалось"
+                PinState.ENTER -> tr("Введите 4 цифры, которые видите на ТВ")
+                PinState.CHECKING -> tr("Проверяем PIN…")
+                PinState.OK -> tr("Готово, подключаемся…")
+                PinState.FAILED -> vm.pinMessage ?: tr("Не удалось")
             },
             style = Remo.type.body.copy(fontWeight = if (vm.pinState == PinState.OK) FontWeight.SemiBold else FontWeight.Normal),
             color = when (vm.pinState) { PinState.OK -> c.ok; PinState.FAILED -> c.error; else -> c.muted },
@@ -278,7 +280,7 @@ private fun PinPair(vm: RemoViewModel, name: String, model: String, onBack: () -
             modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
         )
         if (vm.pinState == PinState.FAILED) {
-            SecondaryButton("Использовать ИК-пульт", icon = RemoIcons.Ir, onClick = onUseIr)
+            SecondaryButton(tr("Использовать ИК-пульт"), icon = RemoIcons.Ir, onClick = onUseIr)
         }
         Spacer(Modifier.weight(1f))
         val rows = listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("clip", "0", "del"))
@@ -287,10 +289,10 @@ private fun PinPair(vm: RemoViewModel, name: String, model: String, onBack: () -
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     r.forEach { k ->
                         when (k) {
-                            "clip" -> ActionKey("Вставить", RemoIcons.Clipboard, Modifier.weight(1f), minHeight = 58.dp) {
+                            "clip" -> ActionKey(tr("Вставить"), RemoIcons.Clipboard, Modifier.weight(1f), minHeight = 58.dp) {
                                 vm.pastePin(clipboard.getText()?.text)
                             }
-                            "del" -> ActionKey("Стереть", RemoIcons.Backspace, Modifier.weight(1f), minHeight = 58.dp) { vm.pinDigit("del") }
+                            "del" -> ActionKey(tr("Стереть"), RemoIcons.Backspace, Modifier.weight(1f), minHeight = 58.dp) { vm.pinDigit("del") }
                             else -> RemoKey(k, Modifier.weight(1f), minHeight = 58.dp, onPress = { actions.haptic(Haptic.TAP); vm.pinDigit(k) }) {
                                 Text(k, style = Remo.type.glyph, color = c.ink)
                             }
@@ -326,14 +328,14 @@ private fun TvPromptArt(modifier: Modifier) {
         // Text drawn with Compose so it uses Onest and scales with the art.
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.fillMaxHeight(0.27f))
-            Text("Разрешить доступ", style = Remo.type.caption.copy(fontSize = 12.sp, lineHeight = 14.sp), color = Color(0xFF0D1018))
-            Text("устройству «Remo»?", style = Remo.type.small.copy(fontSize = 11.sp, lineHeight = 13.sp), color = Color(0xFF5C6375))
+            Text(tr("Разрешить доступ"), style = Remo.type.caption.copy(fontSize = 12.sp, lineHeight = 14.sp), color = Color(0xFF0D1018))
+            Text(tr("устройству «Remo»?"), style = Remo.type.small.copy(fontSize = 11.sp, lineHeight = 13.sp), color = Color(0xFF5C6375))
         }
         Row(Modifier.fillMaxSize().padding(top = 0.dp), verticalAlignment = Alignment.Top) {
             Spacer(Modifier.fillMaxWidth(0.24f))
             Column(Modifier.fillMaxWidth(0.33f)) {
                 Spacer(Modifier.fillMaxHeight(0.555f))
-                Text("Разрешить", style = Remo.type.caption.copy(fontSize = 11.sp, lineHeight = 13.sp), color = Color.White, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                Text(tr("Разрешить"), style = Remo.type.caption.copy(fontSize = 11.sp, lineHeight = 13.sp), color = Color.White, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
             }
         }
     }

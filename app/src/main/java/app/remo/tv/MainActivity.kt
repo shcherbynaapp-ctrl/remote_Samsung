@@ -59,6 +59,7 @@ import app.remo.tv.ui.screens.OnboardingScreen
 import app.remo.tv.ui.screens.PairScreen
 import app.remo.tv.ui.screens.RemoteScreen
 import app.remo.tv.ui.screens.ScanScreen
+import app.remo.tv.ui.screens.LanguageScreen
 import app.remo.tv.ui.screens.SettingsScreen
 import app.remo.tv.ui.screens.TouchScreen
 import app.remo.tv.ui.components.LocalReduceMotion
@@ -91,7 +92,10 @@ class MainActivity : ComponentActivity() {
                 else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 onDispose { }
             }
-            RemoTheme(dark, settings.bigButtons) { RemoRoot(vm) { finish() } }
+            // Language switch rebuilds the whole tree so every text is read again.
+            val lang = settings.language
+            androidx.compose.runtime.remember(lang) { if (lang != null) app.remo.tv.util.I18n.set(lang) }
+            RemoTheme(dark, settings.bigButtons) { androidx.compose.runtime.key(lang) { RemoRoot(vm) { finish() } } }
         }
     }
 
@@ -164,7 +168,7 @@ fun RemoRoot(vm: RemoViewModel, finish: () -> Unit) {
     }
 
     // Mini remote in the shade follows the setting and the current TV.
-    LaunchedEffect(settings.notificationRemote, link.device?.name) {
+    LaunchedEffect(settings.notificationRemote, link.device?.name, settings.language) {
         if (settings.notificationRemote && link.device != null) RemoteNotification.show(context, link.device?.name)
         else RemoteNotification.hide(context)
     }
@@ -226,6 +230,12 @@ private fun ScreenContent(
     val toScan = { vm.go(Screen.SCAN) }
     val toSettings = { vm.go(Screen.SETTINGS) }
     when (screen) {
+        Screen.LANGUAGE -> LanguageScreen(
+            current = settings.language ?: app.remo.tv.util.I18n.code,
+            onBack = if (vm.stack.size > 1) ({ app.remo.tv.util.I18n.set(settings.language ?: app.remo.tv.util.I18n.code); vm.back(); Unit }) else null,
+            onPreview = { vm.previewLanguage(it) },
+            onConfirm = { vm.chooseLanguage(it, fromSettings = vm.stack.size > 1) },
+        )
         Screen.ONBOARDING -> OnboardingScreen { notif ->
             vm.updateSettings { it.copy(notificationRemote = notif) }
             vm.finishOnboarding()

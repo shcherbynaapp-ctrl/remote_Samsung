@@ -1,5 +1,7 @@
 package app.remo.tv.net
 
+import app.remo.tv.util.tr
+
 import android.util.Base64
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
@@ -54,19 +56,19 @@ class LegacyClient(
                         listener(TvEvent.Connected())
                     }
                     resp.contentEquals(byteArrayOf(0x64, 0x00, 0x00, 0x00)) -> {
-                        listener(TvEvent.Denied("Доступ запрещён на ТВ (55000)"))
+                        listener(TvEvent.Denied(tr("Доступ запрещён на ТВ (55000)")))
                         return
                     }
                     resp.isNotEmpty() && resp[0] == 0x0A.toByte() && !authorised -> listener(TvEvent.AwaitingApproval)
                     resp.isNotEmpty() && resp[0] == 0x65.toByte() -> {
-                        listener(TvEvent.Denied("Запрос на ТВ отменён или истёк"))
+                        listener(TvEvent.Denied(tr("Запрос на ТВ отменён или истёк")))
                         return
                     }
                     else -> Unit // key acknowledgements
                 }
             }
         } catch (e: IOException) {
-            if (!closed.get()) listener(TvEvent.Disconnected(e.message ?: "Сокет 55000 закрыт"))
+            if (!closed.get()) listener(TvEvent.Disconnected(e.message ?: tr("Сокет 55000 закрыт")))
         }
     }
 
@@ -89,7 +91,7 @@ class LegacyClient(
             try {
                 out?.write(bytes); out?.flush()
             } catch (e: IOException) {
-                if (!closed.get()) listener(TvEvent.Disconnected(e.message ?: "Ошибка записи"))
+                if (!closed.get()) listener(TvEvent.Disconnected(e.message ?: tr("Ошибка записи")))
             }
         }
     }

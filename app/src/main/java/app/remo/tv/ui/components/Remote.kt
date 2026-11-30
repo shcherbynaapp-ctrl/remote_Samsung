@@ -1,5 +1,7 @@
 package app.remo.tv.ui.components
 
+import app.remo.tv.util.tr
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -87,7 +89,7 @@ fun DPad(modifier: Modifier = Modifier) {
             .clip(CircleShape)
             .border(1.dp, c.line, CircleShape)
             .then(if (c.dark) Modifier.neonRim(spin, listOf(c.neonA, c.neonB.copy(alpha = 0.2f), c.neonC, c.neonA.copy(alpha = 0.15f)), 1.5.dp, 0.75f) else Modifier)
-            .semantics { contentDescription = "Кнопки навигации" }
+            .semantics { contentDescription = tr("Кнопки навигации") }
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
@@ -161,7 +163,7 @@ fun DPad(modifier: Modifier = Modifier) {
 private fun Modifier.a11yKey(key: String): Modifier {
     val actions = LocalActions.current
     val label = when (key) {
-        Keys.UP -> "Стрелка вверх"; Keys.DOWN -> "Стрелка вниз"; Keys.LEFT -> "Стрелка влево"; else -> "Стрелка вправо"
+        Keys.UP -> tr("Стрелка вверх"); Keys.DOWN -> tr("Стрелка вниз"); Keys.LEFT -> tr("Стрелка влево"); else -> tr("Стрелка вправо")
     }
     return semantics {
         contentDescription = label
@@ -217,13 +219,13 @@ private fun OkButton(modifier: Modifier) {
 /** Volume and channel rockers, with list / guide keys between them. Mirrored for left-handed mode. */
 @Composable
 fun Rockers(leftHanded: Boolean, modifier: Modifier = Modifier) {
-    val vol = @Composable { Rocker(Keys.VOLUP, RemoIcons.Plus, "Громк.", Keys.VOLDOWN, RemoIcons.Minus, "Громкость плюс", "Громкость минус") }
-    val ch = @Composable { Rocker(Keys.CHUP, RemoIcons.Up, "Канал", Keys.CHDOWN, RemoIcons.Down, "Канал плюс", "Канал минус") }
+    val vol = @Composable { Rocker(Keys.VOLUP, RemoIcons.Plus, tr("Громк."), Keys.VOLDOWN, RemoIcons.Minus, tr("Громкость плюс"), tr("Громкость минус")) }
+    val ch = @Composable { Rocker(Keys.CHUP, RemoIcons.Up, tr("Канал"), Keys.CHDOWN, RemoIcons.Down, tr("Канал плюс"), tr("Канал минус")) }
     Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(Modifier.width(84.dp).fillMaxHeight()) { if (leftHanded) ch() else vol() }
         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            CommandKey(Keys.CH_LIST, RemoIcons.Channels, Modifier.fillMaxWidth().weight(1f), caption = "Каналы")
-            CommandKey(Keys.GUIDE, RemoIcons.Guide, Modifier.fillMaxWidth().weight(1f), caption = "Телегид")
+            CommandKey(Keys.CH_LIST, RemoIcons.Channels, Modifier.fillMaxWidth().weight(1f), caption = tr("Каналы"))
+            CommandKey(Keys.GUIDE, RemoIcons.Guide, Modifier.fillMaxWidth().weight(1f), caption = tr("Телегид"))
         }
         Box(Modifier.width(84.dp).fillMaxHeight()) { if (leftHanded) vol() else ch() }
     }

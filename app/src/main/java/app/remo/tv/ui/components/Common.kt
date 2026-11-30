@@ -1,5 +1,7 @@
 package app.remo.tv.ui.components
 
+import app.remo.tv.util.tr
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
@@ -121,7 +123,7 @@ fun DeviceHeader(
                 .clip(shape)
                 .background(c.surface)
                 .keyEdge(shape)
-                .clickable(onClickLabel = "Выбрать телевизор") { actions.haptic(Haptic.TAP); onDevice() }
+                .clickable(onClickLabel = tr("Выбрать телевизор")) { actions.haptic(Haptic.TAP); onDevice() }
                 .padding(start = 8.dp, end = 10.dp, top = 7.dp, bottom = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -143,12 +145,12 @@ fun DeviceHeader(
             }
             Icon(RemoIcons.ChevronDown, null, Modifier.size(18.dp), tint = c.muted)
         }
-        IconButton44(RemoIcons.Gear, "Настройки", onClick = onSettings)
+        IconButton44(RemoIcons.Gear, tr("Настройки"), onClick = onSettings)
         PowerKey(pulse = powerPulse)
     }
 }
 
-enum class Tab(val title: String) { REMOTE("Пульт"), TOUCH("Тачпад"), NUM("Цифры"), APPS("Приложения") }
+enum class Tab(val title: String) { REMOTE(tr("Пульт")), TOUCH(tr("Тачпад")), NUM(tr("Цифры")), APPS(tr("Приложения")) }
 
 @Composable
 fun BottomNav(current: Tab, onSelect: (Tab) -> Unit) {
@@ -306,7 +308,7 @@ fun TextLink(text: String, modifier: Modifier = Modifier, color: Color = Remo.co
 @Composable
 fun TopBar(title: String, onBack: (() -> Unit)?, action: (@Composable () -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (onBack != null) IconButton44(RemoIcons.Left, "Назад", onClick = onBack) else Spacer(Modifier.width(44.dp))
+        if (onBack != null) IconButton44(RemoIcons.Left, tr("Назад"), onClick = onBack) else Spacer(Modifier.width(44.dp))
         Text(title, style = Remo.type.bodyStrong, color = Remo.colors.ink, modifier = Modifier.weight(1f), textAlign = TextAlign.Center, maxLines = 1)
         if (action != null) action() else Spacer(Modifier.width(44.dp))
     }
@@ -336,7 +338,7 @@ fun ProtocolBadge(protocol: Protocol) {
         Protocol.LEGACY -> c.pressed to c.muted
         Protocol.IR -> c.irLed.copy(alpha = 0.16f) to c.irLed
     }
-    Badge(protocol.badge, bg, fg)
+    Badge(protocol.label, bg, fg)
 }
 
 @Composable
@@ -367,7 +369,7 @@ fun TvCard(name: String, subtitle: String, protocol: Protocol, recent: Boolean, 
         modifier.fillMaxWidth().softShadow(shape).clip(shape).background(c.surface).keyEdge(shape)
             .clickable { actions.haptic(Haptic.TAP); onClick() }
             .padding(12.dp)
-            .semantics { contentDescription = "$name, $subtitle, ${protocol.badge}"; role = Role.Button },
+            .semantics { contentDescription = "$name, $subtitle, ${protocol.label}"; role = Role.Button },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -375,7 +377,7 @@ fun TvCard(name: String, subtitle: String, protocol: Protocol, recent: Boolean, 
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(name, style = Remo.type.bodyStrong, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (recent) Text("Недавний", style = Remo.type.caption.copy(fontSize = 11.5.sp), color = c.ok)
+                if (recent) Text(tr("Недавний"), style = Remo.type.caption.copy(fontSize = 11.5.sp), color = c.ok)
             }
             Text(subtitle, style = Remo.type.label.copy(fontWeight = FontWeight.Normal), color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -434,7 +436,7 @@ fun RemoSwitch(on: Boolean) {
 fun SwitchRow(title: String, subtitle: String? = null, on: Boolean, onToggle: () -> Unit) {
     GroupRow(
         title = title, subtitle = subtitle,
-        modifier = Modifier.semantics { contentDescription = title + if (on) ", включено" else ", выключено" },
+        modifier = Modifier.semantics { contentDescription = title + if (on) tr(", включено") else tr(", выключено") },
         trailing = { RemoSwitch(on) },
         onClick = onToggle,
     )

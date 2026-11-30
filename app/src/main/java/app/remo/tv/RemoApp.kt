@@ -23,7 +23,9 @@ class RemoApp : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        app.remo.tv.util.I18n.init(this)
         settings = SettingsStore(this)
+        app.remo.tv.util.I18n.set(settings.value.language ?: app.remo.tv.util.I18n.systemDefault())
         devices = DeviceStore(this)
         ir = IrRemote(this)
         discovery = Discovery(this)

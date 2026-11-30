@@ -1,5 +1,7 @@
 package app.remo.tv.ui.components
 
+import app.remo.tv.util.tr
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.Animatable
@@ -224,7 +226,7 @@ fun PowerKey(modifier: Modifier = Modifier, size: Dp = 52.dp, pulse: Boolean = f
     Box(
         modifier
             .size(size)
-            .pressable("Питание", onPressedChange = { pressed = it }) { actions.key(Keys.POWER, Haptic.POWER) }
+            .pressable(tr("Питание"), onPressedChange = { pressed = it }) { actions.key(Keys.POWER, Haptic.POWER) }
             .then(if (c.dark) Modifier.neonGlow(c.error, 14.dp, null, pwGlow) else Modifier)
             .clip(CircleShape)
             .background(bg),

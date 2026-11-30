@@ -1,5 +1,7 @@
 package app.remo.tv.ui.screens
 
+import app.remo.tv.util.tr
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -80,44 +82,49 @@ fun SettingsScreen(
     val actions = LocalActions.current
     val set: ((Settings) -> Settings) -> Unit = { vm.updateSettings(it) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(top = 4.dp, bottom = 14.dp)) {
-        TopBar("Настройки", onBack)
+        TopBar(tr("Настройки"), onBack)
 
-        Caption("Внешний вид")
+        Caption(tr("Внешний вид"))
         Group {
-            SectionLabel("Тема")
-            Segmented(listOf(ThemeMode.DARK to "Тёмная", ThemeMode.LIGHT to "Светлая", ThemeMode.SYSTEM to "Системная"), settings.theme) { v -> set { it.copy(theme = v) } }
+            val langName = app.remo.tv.util.I18n.languages.firstOrNull { it.code == app.remo.tv.util.I18n.code }?.native ?: ""
+            GroupRow(tr("Язык"), subtitle = langName, leading = {
+                IconTile(RemoIcons.Globe, 36.dp, 18.dp, bg = c.accentContainer, tint = c.accent, radius = 12.dp)
+            }, trailing = { Icon(RemoIcons.ChevronRight, null, Modifier.size(18.dp), tint = c.muted) }, onClick = { vm.go(app.remo.tv.Screen.LANGUAGE) })
             GroupDivider()
-            SwitchRow("Крупные кнопки", "Все кнопки на 15% больше", settings.bigButtons) { set { it.copy(bigButtons = !it.bigButtons) } }
+            SectionLabel(tr("Тема"))
+            Segmented(listOf(ThemeMode.DARK to tr("Тёмная"), ThemeMode.LIGHT to tr("Светлая"), ThemeMode.SYSTEM to tr("Системная")), settings.theme) { v -> set { it.copy(theme = v) } }
             GroupDivider()
-            SwitchRow("Режим для левши", "Громкость справа, каналы слева", settings.leftHanded) { set { it.copy(leftHanded = !it.leftHanded) } }
+            SwitchRow(tr("Крупные кнопки"), tr("Все кнопки на 15% больше"), settings.bigButtons) { set { it.copy(bigButtons = !it.bigButtons) } }
+            GroupDivider()
+            SwitchRow(tr("Режим для левши"), tr("Громкость справа, каналы слева"), settings.leftHanded) { set { it.copy(leftHanded = !it.leftHanded) } }
         }
 
-        Caption("Отклик")
+        Caption(tr("Отклик"))
         Group {
-            SectionLabel("Вибрация")
-            Segmented(listOf(HapticLevel.OFF to "Выкл", HapticLevel.LIGHT to "Лёгкая", HapticLevel.STRONG to "Сильная"), settings.haptics) { v -> set { it.copy(haptics = v) } }
+            SectionLabel(tr("Вибрация"))
+            Segmented(listOf(HapticLevel.OFF to tr("Выкл"), HapticLevel.LIGHT to tr("Лёгкая"), HapticLevel.STRONG to tr("Сильная")), settings.haptics) { v -> set { it.copy(haptics = v) } }
             GroupDivider()
-            SwitchRow("Звук нажатия", on = settings.clickSound) { set { it.copy(clickSound = !it.clickSound) } }
+            SwitchRow(tr("Звук нажатия"), on = settings.clickSound) { set { it.copy(clickSound = !it.clickSound) } }
         }
 
-        Caption("Управление")
+        Caption(tr("Управление"))
         Group {
-            SwitchRow("Кнопки громкости телефона", "Меняют громкость ТВ, пока открыт пульт", settings.volumeKeys) { set { it.copy(volumeKeys = !it.volumeKeys) } }
+            SwitchRow(tr("Кнопки громкости телефона"), tr("Меняют громкость ТВ, пока открыт пульт"), settings.volumeKeys) { set { it.copy(volumeKeys = !it.volumeKeys) } }
             GroupDivider()
-            SwitchRow("Не гасить экран", on = settings.keepAwake) { set { it.copy(keepAwake = !it.keepAwake) } }
+            SwitchRow(tr("Не гасить экран"), on = settings.keepAwake) { set { it.copy(keepAwake = !it.keepAwake) } }
             GroupDivider()
-            SwitchRow("Пульт в шторке и на экране блокировки", on = settings.notificationRemote) {
+            SwitchRow(tr("Пульт в шторке и на экране блокировки"), on = settings.notificationRemote) {
                 val v = !settings.notificationRemote
                 set { it.copy(notificationRemote = v) }
                 onNotificationToggle(v)
             }
             GroupDivider()
-            SwitchRow("Включать ТВ по сети", "Wake-on-LAN, нужен для кнопки питания", settings.wakeOnLan) { set { it.copy(wakeOnLan = !it.wakeOnLan) } }
+            SwitchRow(tr("Включать ТВ по сети"), tr("Wake-on-LAN, нужен для кнопки питания"), settings.wakeOnLan) { set { it.copy(wakeOnLan = !it.wakeOnLan) } }
         }
 
-        Caption("Тачпад")
+        Caption(tr("Тачпад"))
         Group {
-            SectionLabel("Чувствительность курсора: ×${"%.1f".format(settings.cursorSpeed)}")
+            SectionLabel(tr("Чувствительность курсора: ×{0}", String.format(java.util.Locale.US, "%.1f", settings.cursorSpeed)))
             androidx.compose.material3.Slider(
                 value = settings.cursorSpeed, onValueChange = { vm.setCursorSpeed(it) }, valueRange = 0.4f..3f,
                 colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = c.accent, activeTrackColor = c.accent, inactiveTrackColor = c.pressed),
@@ -125,18 +132,18 @@ fun SettingsScreen(
             )
         }
 
-        Caption("Подсказки")
+        Caption(tr("Подсказки"))
         Group {
-            SwitchRow("Показывать подсказки", "Короткие советы на экранах пульта", settings.tipsEnabled) { set { it.copy(tipsEnabled = !it.tipsEnabled) } }
+            SwitchRow(tr("Показывать подсказки"), tr("Короткие советы на экранах пульта"), settings.tipsEnabled) { set { it.copy(tipsEnabled = !it.tipsEnabled) } }
             if (settings.dismissedTips.isNotEmpty()) {
                 GroupDivider()
-                GroupRow("Показать скрытые подсказки снова", titleColor = c.accent, leading = {
+                GroupRow(tr("Показать скрытые подсказки снова"), titleColor = c.accent, leading = {
                     IconTile(RemoIcons.Info, 36.dp, 18.dp, bg = c.accentContainer, tint = c.accent, radius = 12.dp)
-                }, onClick = { set { it.copy(dismissedTips = emptySet(), tipsEnabled = true) }; vm.showToast("Подсказки снова включены") })
+                }, onClick = { set { it.copy(dismissedTips = emptySet(), tipsEnabled = true) }; vm.showToast(tr("Подсказки снова включены")) })
             }
         }
 
-        Caption("Телевизоры")
+        Caption(tr("Телевизоры"))
         Group {
             devices.filter { it.id != IR_DEVICE.id }.forEach { d ->
                 val current = link.device?.id == d.id
@@ -153,34 +160,34 @@ fun SettingsScreen(
                     Column(Modifier.weight(1f)) {
                         Text(d.name, style = Remo.type.body, color = c.ink)
                         val st = when {
-                            current && link.state == LinkState.CONNECTED -> "подключено"
-                            d.token != null || d.sessionKey != null -> "сопряжение сохранено"
+                            current && link.state == LinkState.CONNECTED -> tr("подключено")
+                            d.token != null || d.sessionKey != null -> tr("сопряжение сохранено")
                             else -> d.ip
                         }
-                        Text("${d.protocol.badge} · $st", style = Remo.type.label, color = c.muted)
+                        Text("${d.protocol.label} · $st", style = Remo.type.label, color = c.muted)
                     }
-                    if (current) Badge("Сейчас", c.accentContainer, c.accent)
+                    if (current) Badge(tr("Сейчас"), c.accentContainer, c.accent)
                     else Icon(RemoIcons.ChevronRight, null, Modifier.size(18.dp), tint = c.muted)
                 }
                 GroupDivider()
             }
-            GroupRow("Добавить телевизор", titleColor = c.accent, leading = {
+            GroupRow(tr("Добавить телевизор"), titleColor = c.accent, leading = {
                 IconTile(RemoIcons.Plus, 36.dp, 18.dp, bg = c.accentContainer, tint = c.accent, radius = 12.dp)
             }, onClick = onAddTv)
         }
         if (devices.isNotEmpty()) {
-            Text("Долгое нажатие на телевизор удаляет его и сохранённое сопряжение.", style = Remo.type.small, color = c.muted, modifier = Modifier.padding(start = 4.dp, top = 8.dp))
+            Text(tr("Долгое нажатие на телевизор удаляет его и сохранённое сопряжение."), style = Remo.type.small, color = c.muted, modifier = Modifier.padding(start = 4.dp, top = 8.dp))
         }
 
-        Caption("ИК-режим")
+        Caption(tr("ИК-режим"))
         Group {
-            GroupRow("Набор кодов", trailing = {
+            GroupRow(tr("Набор кодов"), trailing = {
                 Text(settings.irCodeSet.title, style = Remo.type.body.copy(fontSize = 14.sp), color = c.muted)
                 Icon(RemoIcons.ChevronRight, null, Modifier.size(18.dp), tint = c.muted)
             }) {
                 val next = IrCodeSet.entries[(settings.irCodeSet.ordinal + 1) % IrCodeSet.entries.size]
                 set { it.copy(irCodeSet = next) }
-                vm.showToast("Набор кодов: ${next.title}")
+                vm.showToast(tr("Набор кодов: {0}", next.title))
             }
         }
         Text("Remo 1.0", style = Remo.type.body, color = c.muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 18.dp))
@@ -211,30 +218,30 @@ fun ErrorScreen(
     var askIp by remember { mutableStateOf(false) }
     val spec = when (kind) {
         ErrorKind.WIFI -> ErrorSpec(
-            c.warn, RemoIcons.WifiOff, "Wi‑Fi выключен",
-            "Телефон и телевизор должны быть в одной сети. Или управляйте через ИК-порт телефона.",
-            primary = "Включить Wi‑Fi" to onOpenWifi, secondary = "Использовать ИК-пульт" to onIr,
+            c.warn, RemoIcons.WifiOff, tr("Wi‑Fi выключен"),
+            tr("Телефон и телевизор должны быть в одной сети. Или управляйте через ИК-порт телефона."),
+            primary = tr("Включить Wi‑Fi") to onOpenWifi, secondary = tr("Использовать ИК-пульт") to onIr,
         )
         ErrorKind.NONE -> ErrorSpec(
-            c.accent, RemoIcons.Search, "Телевизор не найден",
-            "Никто не ответил в вашей сети Wi‑Fi. Проверьте три вещи:",
+            c.accent, RemoIcons.Search, tr("Телевизор не найден"),
+            tr("Никто не ответил в вашей сети Wi‑Fi. Проверьте три вещи:"),
             checks = listOf(
-                "Телевизор включён, а не в режиме ожидания",
-                "Он подключён к той же сети Wi‑Fi",
-                "На ТВ разрешены внешние устройства",
+                tr("Телевизор включён, а не в режиме ожидания"),
+                tr("Он подключён к той же сети Wi‑Fi"),
+                tr("На ТВ разрешены внешние устройства"),
             ),
-            primary = "Искать снова" to onScan, secondary = "Ввести IP вручную" to { askIp = true },
+            primary = tr("Искать снова") to onScan, secondary = tr("Ввести IP вручную") to { askIp = true },
         )
         ErrorKind.DENIED -> ErrorSpec(
-            c.error, RemoIcons.Ban, "Телевизор отказал",
-            "На ТВ выбрали «Запретить», или телефон в списке заблокированных. На ТВ откройте: Настройки → Общие → Диспетчер внешних устройств → Диспетчер подключения устройств.",
-            primary = "Отправить запрос снова" to onPairAgain, secondary = "Выбрать другой ТВ" to onScan,
+            c.error, RemoIcons.Ban, tr("Телевизор отказал"),
+            tr("На ТВ выбрали «Запретить», или телефон в списке заблокированных. На ТВ откройте: Настройки → Общие → Диспетчер внешних устройств → Диспетчер подключения устройств."),
+            primary = tr("Отправить запрос снова") to onPairAgain, secondary = tr("Выбрать другой ТВ") to onScan,
         )
         ErrorKind.LOST -> ErrorSpec(
-            c.warn, RemoIcons.Refresh, "Связь потеряна",
-            "Телевизор уснул или сменил IP-адрес. " + if (link.device?.mac != null) "Попробуйте включить его по сети." else "Включите его обычным пультом и попробуйте снова.",
-            primary = (if (link.device?.mac != null) "Включить ТВ по сети" else "Попробовать снова") to onPairAgain,
-            secondary = "Выбрать другой ТВ" to onScan,
+            c.warn, RemoIcons.Refresh, tr("Связь потеряна"),
+            tr("Телевизор уснул или сменил IP-адрес. ") + if (link.device?.mac != null) tr("Попробуйте включить его по сети.") else tr("Включите его обычным пультом и попробуйте снова."),
+            primary = (if (link.device?.mac != null) tr("Включить ТВ по сети") else tr("Попробовать снова")) to onPairAgain,
+            secondary = tr("Выбрать другой ТВ") to onScan,
         )
     }
     var showDetail by remember { mutableStateOf(false) }
@@ -267,7 +274,7 @@ fun ErrorScreen(
         SecondaryButton(spec.secondary.first, onClick = spec.secondary.second)
         if (detail.isNotBlank()) {
             Text(
-                "Подробнее", style = Remo.type.small, color = c.muted, textAlign = TextAlign.Center,
+                tr("Подробнее"), style = Remo.type.small, color = c.muted, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(8.dp)).clickable { showDetail = !showDetail }.padding(8.dp),
             )
             AnimatedVisibility(showDetail) {

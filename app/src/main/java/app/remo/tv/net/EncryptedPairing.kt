@@ -1,5 +1,7 @@
 package app.remo.tv.net
 
+import app.remo.tv.util.tr
+
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -41,7 +43,7 @@ class EncryptedPairing(private val ip: String) {
         startSession()
         val crypto = SmartCrypto.instance
             ?: throw UnsupportedOperationException(
-                "Шифрованное сопряжение 2014–2015 пока не поддерживается: нет ключей SmartCrypto"
+                tr("Шифрованное сопряжение 2014–2015 пока не поддерживается: нет ключей SmartCrypto")
             )
         val hello = crypto.serverHello(pin)
         val body = """{"auth_Data":{"auth_type":"SPC","GeneratorServerHello":"$hello"}}"""
@@ -51,7 +53,7 @@ class EncryptedPairing(private val ip: String) {
                 .post(body.toRequestBody("application/json".toMediaType()))
                 .build()
         )
-        throw UnsupportedOperationException("Шаги 2–3 сопряжения требуют SmartCrypto")
+        throw UnsupportedOperationException(tr("Шаги 2–3 сопряжения требуют SmartCrypto"))
     }
 
     private fun call(req: Request): Boolean = try {

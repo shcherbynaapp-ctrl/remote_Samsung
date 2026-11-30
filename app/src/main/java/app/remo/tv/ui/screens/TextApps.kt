@@ -1,5 +1,7 @@
 package app.remo.tv.ui.screens
 
+import app.remo.tv.util.tr
+
 import app.remo.tv.ui.components.TipCard
 
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -76,7 +78,7 @@ fun KeyboardScreen(vm: RemoViewModel, link: Link, settings: Settings, onBack: ()
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val live = vm.liveText
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(top = 4.dp, bottom = 14.dp)) {
-        TopBar("Ввод на ТВ", onBack)
+        TopBar(tr("Ввод на ТВ"), onBack)
         TipCard(Tips.keyboard, settings.tipsEnabled, settings.dismissedTips, vm::dismissTip, Modifier.padding(bottom = 12.dp))
         val shape = RoundedCornerShape(14.dp)
         Row(
@@ -86,9 +88,9 @@ fun KeyboardScreen(vm: RemoViewModel, link: Link, settings: Settings, onBack: ()
             Icon(RemoIcons.Tv, null, Modifier.size(18.dp), tint = c.muted)
             Text(
                 when {
-                    live && vm.imeContext != null -> "ТВ ждёт текст: набор сразу появляется на экране ТВ"
-                    live -> "Выберите поле ввода на ТВ, и набор будет сразу появляться там"
-                    else -> "Этот ТВ получит текст целиком после нажатия «Отправить»"
+                    live && vm.imeContext != null -> tr("ТВ ждёт текст: набор сразу появляется на экране ТВ")
+                    live -> tr("Выберите поле ввода на ТВ, и набор будет сразу появляться там")
+                    else -> tr("Этот ТВ получит текст целиком после нажатия «Отправить»")
                 },
                 style = Remo.type.body.copy(fontSize = 13.5.sp), color = c.muted,
             )
@@ -109,7 +111,7 @@ fun KeyboardScreen(vm: RemoViewModel, link: Link, settings: Settings, onBack: ()
                         .padding(horizontal = 18.dp, vertical = 16.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
-                    if (vm.text.isEmpty()) Text("Например, название фильма", style = Remo.type.title.copy(fontSize = 22.sp, fontWeight = FontWeight.Medium), color = c.muted)
+                    if (vm.text.isEmpty()) Text(tr("Например, название фильма"), style = Remo.type.title.copy(fontSize = 22.sp, fontWeight = FontWeight.Medium), color = c.muted)
                     inner()
                 }
             },
@@ -117,8 +119,8 @@ fun KeyboardScreen(vm: RemoViewModel, link: Link, settings: Settings, onBack: ()
         Row(Modifier.fillMaxWidth().padding(top = 10.dp, start = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(RemoIcons.Info, null, Modifier.size(16.dp), tint = if (live) c.ok else c.warn)
             Text(
-                if (live) "Синхронно с ТВ. «Отправить» подтверждает ввод и закрывает клавиатуру на ТВ."
-                else "Пока вы печатаете, на ТВ ничего не меняется. Текст применится после нажатия «Отправить».",
+                if (live) tr("Синхронно с ТВ. «Отправить» подтверждает ввод и закрывает клавиатуру на ТВ.")
+                else tr("Пока вы печатаете, на ТВ ничего не меняется. Текст применится после нажатия «Отправить»."),
                 style = Remo.type.small, color = c.muted,
             )
         }
@@ -135,19 +137,19 @@ fun KeyboardScreen(vm: RemoViewModel, link: Link, settings: Settings, onBack: ()
             }
         } else Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ActionKey("Вставить", RemoIcons.Clipboard, Modifier.weight(1f), caption = "Вставить") {
+            ActionKey(tr("Вставить"), RemoIcons.Clipboard, Modifier.weight(1f), caption = tr("Вставить")) {
                 val t = clipboard.getText()?.text
-                if (t.isNullOrEmpty()) vm.showToast("Буфер обмена пуст") else { vm.changeText(vm.text + t); vm.showToast("Вставлено из буфера") }
+                if (t.isNullOrEmpty()) vm.showToast(tr("Буфер обмена пуст")) else { vm.changeText(vm.text + t); vm.showToast(tr("Вставлено из буфера")) }
             }
-            ActionKey("Очистить", RemoIcons.Close, Modifier.weight(1f), caption = "Очистить") { vm.changeText("") }
-            ActionKey("Отправить", RemoIcons.Send, Modifier.weight(1f), caption = "Отправить", tint = c.accent) {
+            ActionKey(tr("Очистить"), RemoIcons.Close, Modifier.weight(1f), caption = tr("Очистить")) { vm.changeText("") }
+            ActionKey(tr("Отправить"), RemoIcons.Send, Modifier.weight(1f), caption = tr("Отправить"), tint = c.accent) {
                 if (vm.sendText()) actions.haptic(Haptic.OK)
             }
         }
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            app.remo.tv.ui.components.CommandKey(Keys.RETURN, RemoIcons.Back, Modifier.weight(1f), caption = "Назад")
-            app.remo.tv.ui.components.CommandKey(Keys.ENTER, RemoIcons.Enter, Modifier.weight(1f), caption = "Ввод на ТВ", label = "OK", haptic = Haptic.OK)
+            app.remo.tv.ui.components.CommandKey(Keys.RETURN, RemoIcons.Back, Modifier.weight(1f), caption = tr("Назад"))
+            app.remo.tv.ui.components.CommandKey(Keys.ENTER, RemoIcons.Enter, Modifier.weight(1f), caption = tr("Ввод на ТВ"), label = "OK", haptic = Haptic.OK)
         }
     }
 }
@@ -198,29 +200,29 @@ fun AppsScreen(vm: RemoViewModel, link: Link, settings: Settings, apps: List<TvA
                     query, { query = it }, singleLine = true,
                     textStyle = Remo.type.body.copy(color = c.ink), cursorBrush = SolidColor(c.accent),
                     modifier = Modifier.weight(1f),
-                    decorationBox = { inner -> Box { if (query.isEmpty()) Text("Найти приложение", style = Remo.type.body, color = c.muted); inner() } },
+                    decorationBox = { inner -> Box { if (query.isEmpty()) Text(tr("Найти приложение"), style = Remo.type.body, color = c.muted); inner() } },
                 )
             }
             if (pinned.isNotEmpty()) {
-                Caption("Закреплено")
+                Caption(tr("Закреплено"))
                 AppGrid(pinned, vm)
             }
-            Caption(if (pinned.isEmpty()) "Приложения" else "Все приложения")
+            Caption(if (pinned.isEmpty()) tr("Приложения") else tr("Все приложения"))
             if (apps.isEmpty()) {
                 Text(
-                    if (link.state == app.remo.tv.net.LinkState.CONNECTED) "Загружаем список с телевизора…" else "Подключитесь к телевизору, чтобы увидеть приложения",
+                    if (link.state == app.remo.tv.net.LinkState.CONNECTED) tr("Загружаем список с телевизора…") else tr("Подключитесь к телевизору, чтобы увидеть приложения"),
                     style = Remo.type.small, color = c.muted, modifier = Modifier.padding(horizontal = 4.dp),
                 )
             } else AppGrid(rest, vm)
         }
-        Caption("Источник")
-        val sources = listOf(Triple(Keys.TV, "ТВ", "антенна"), Triple(Keys.HDMI1, "HDMI 1", "вход 1"), Triple(Keys.HDMI2, "HDMI 2", "вход 2"))
+        Caption(tr("Источник"))
+        val sources = listOf(Triple(Keys.TV, tr("ТВ"), tr("антенна")), Triple(Keys.HDMI1, "HDMI 1", tr("вход 1")), Triple(Keys.HDMI2, "HDMI 2", tr("вход 2")))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             sources.forEach { (k, title, sub) ->
                 val sel = vm.source == k
                 val shape = RoundedCornerShape(20.dp)
                 app.remo.tv.ui.components.RemoKey(
-                    "Источник $title", Modifier.weight(1f).then(if (sel) Modifier.border(2.dp, c.accent, shape) else Modifier),
+                    tr("Источник {0}", title), Modifier.weight(1f).then(if (sel) Modifier.border(2.dp, c.accent, shape) else Modifier),
                     shape = shape, minHeight = 56.dp, onPress = { vm.selectSource(k) },
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -230,8 +232,8 @@ fun AppsScreen(vm: RemoViewModel, link: Link, settings: Settings, apps: List<TvA
                 }
             }
         }
-        if (!tizen) InfoNote("На телевизорах до 2016 года здесь только источники: запуск приложений они не поддерживают.")
-        else InfoNote("Долгое нажатие на приложение закрепляет его в верхнем ряду.")
+        if (!tizen) InfoNote(tr("На телевизорах до 2016 года здесь только источники: запуск приложений они не поддерживают."))
+        else InfoNote(tr("Долгое нажатие на приложение закрепляет его в верхнем ряду."))
     }
 }
 

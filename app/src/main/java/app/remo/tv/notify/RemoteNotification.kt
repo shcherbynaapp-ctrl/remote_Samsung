@@ -1,5 +1,7 @@
 package app.remo.tv.notify
 
+import app.remo.tv.util.tr
+
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -25,7 +27,7 @@ object RemoteNotification {
         val nm = context.getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) {
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL, "Мини-пульт", NotificationManager.IMPORTANCE_LOW).apply {
+                NotificationChannel(CHANNEL, tr("Мини-пульт"), NotificationManager.IMPORTANCE_LOW).apply {
                     lockscreenVisibility = Notification.VISIBILITY_PUBLIC
                     setShowBadge(false)
                 },
@@ -44,14 +46,14 @@ object RemoteNotification {
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_remote)
             .setContentTitle(tvName ?: "Remo")
-            .setContentText("Пульт телевизора")
+            .setContentText(tr("Пульт телевизора"))
             .setContentIntent(open)
             .setOngoing(true)
             .setSilent(true)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .addAction(action(Keys.VOLDOWN, "Громк. −", 1))
-            .addAction(action(Keys.MUTE, "Без звука", 2))
-            .addAction(action(Keys.VOLUP, "Громк. +", 3))
+            .addAction(action(Keys.VOLDOWN, tr("Громк. −"), 1))
+            .addAction(action(Keys.MUTE, tr("Без звука"), 2))
+            .addAction(action(Keys.VOLUP, tr("Громк. +"), 3))
             .setStyle(androidx.media.app.NotificationCompat.MediaStyle().setShowActionsInCompactView(0, 1, 2))
             .build()
         runCatching { NotificationManagerCompat.from(context).notify(ID, n) }

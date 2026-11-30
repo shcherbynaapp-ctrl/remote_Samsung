@@ -1,5 +1,7 @@
 package app.remo.tv.net
 
+import app.remo.tv.util.tr
+
 import app.remo.tv.data.DeviceStore
 import app.remo.tv.data.Protocol
 import app.remo.tv.data.SettingsStore
@@ -91,7 +93,7 @@ class ConnectionManager(
                 if (LegacyClient.isOpen(device.ip)) {
                     start(gen, device, LegacyClient(device.ip, remoteId))
                 } else if (gen == generation) {
-                    _link.update { it.copy(state = LinkState.NEEDS_PIN, detail = "Порт 55000 закрыт, нужен PIN") }
+                    _link.update { it.copy(state = LinkState.NEEDS_PIN, detail = tr("Порт 55000 закрыт, нужен PIN")) }
                 }
             }
             return

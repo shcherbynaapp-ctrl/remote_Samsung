@@ -1,5 +1,7 @@
 package app.remo.tv.ui.components
 
+import app.remo.tv.util.tr
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -127,7 +129,7 @@ fun TipCard(tips: List<Tip>, enabled: Boolean, dismissed: Set<String>, onDismiss
                     Icon(tip.icon, null, Modifier.size(17.dp), tint = c.accent)
                 }
                 Text(tip.text, style = Remo.type.small.copy(fontSize = 13.5.sp), color = c.ink, modifier = Modifier.weight(1f))
-                IconButton44(RemoIcons.Close, "Скрыть подсказку", tint = c.muted) { onDismiss(tip.id) }
+                IconButton44(RemoIcons.Close, tr("Скрыть подсказку"), tint = c.muted) { onDismiss(tip.id) }
             }
         }
     }
