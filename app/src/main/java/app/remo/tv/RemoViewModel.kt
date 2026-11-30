@@ -43,6 +43,8 @@ class RemoViewModel(application: Application) : AndroidViewModel(application) {
     val settings: Settings get() = remo.settings.value
     val irAvailable: Boolean get() = remo.ir.available
 
+    private var lastState: LinkState = LinkState.IDLE
+
     // Navigation: a small back stack, enough for a single-activity remote.
     var stack by mutableStateOf(listOf(initialScreen()))
         private set
@@ -86,8 +88,6 @@ class RemoViewModel(application: Application) : AndroidViewModel(application) {
         private set
     var approvalStartedAt by mutableStateOf(0L)
         private set
-
-    private var lastState: LinkState = LinkState.IDLE
 
     init {
         if (settings.onboardingDone) {
